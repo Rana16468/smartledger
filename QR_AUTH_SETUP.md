@@ -14,7 +14,7 @@ VITE_TOKEN_NAME=accessToken
 
 `VITE_API_URL` is the backend origin only (do not append `/api/v1`). For deployment, use the HTTPS backend origin. Set `VITE_SOCKET_URL` to the Socket.IO server origin.
 
-## 2. Configure the backend
+## 2. Configure the backend sdata
 
 Add this to the existing `D:\fcm\fcm-backend\.env` without replacing its database/JWT secrets:
 
