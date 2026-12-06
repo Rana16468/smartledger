@@ -1,0 +1,1673 @@
+import React, { createContext, useContext, useRef, useState } from "react";
+import {
+  Button,
+  ConfigProvider,
+  DatePicker,
+  Dropdown,
+  Empty,
+  Grid,
+  message,
+  Progress,
+  Spin,
+  Table,
+  Tag,
+} from "antd";
+import {
+  DownloadOutlined,
+  FileImageOutlined,
+  FilePdfOutlined,
+  ReloadOutlined,
+} from "@ant-design/icons";
+import dayjs, { Dayjs } from "dayjs";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { toJpeg, toPng } from "html-to-image";
+import { jsPDF } from "jspdf";
+import { useMyFinancialReportQuery } from "../redux/features/transactionApi";
+import ErrorPage from "../components/Error/ErrorPage";
+
+const { RangePicker } = DatePicker;
+
+/* ---------- রং: বেস কালো-সাদা-ধূসর। নীল/লাল/অ্যাম্বার শুধু অর্থবোধক মার্কার হিসেবে ---------- */
+const C = {
+  INK: "#141414",
+  MUTED: "#6b6b6b",
+  LINE: "#e4e4e4",
+  TRACK: "#ececec",
+  BLUE: "#1677ff", // ভালো / লাভ / পেইড / ক্রেডিট
+  BLUE_BG: "#e6f4ff",
+  RED: "#ff4d4f", // লোকসান / বকেয়া / খরচ / ডেবিট
+  RED_BG: "#fff1f0",
+  AMBER: "#faad14", // মাঝামাঝি: বাকি / স্টকে আছে / রিটার্ন
+  GRAY: "#8c8c8c",
+};
+const GRAYS = [
+  "#141414",
+  "#434343",
+  "#6b6b6b",
+  "#8c8c8c",
+  "#a6a6a6",
+  "#bfbfbf",
+  "#d4d4d4",
+  "#e6e6e6",
+];
+// খরচের ডোনাটের জন্য লাল শেড
+const REDS = [
+  "#cf1322",
+  "#f5222d",
+  "#ff4d4f",
+  "#ff7875",
+  "#ffa39e",
+  "#ffccc7",
+  "#ffd8d6",
+  "#ffe7e6",
+];
+// পেমেন্ট মাধ্যমের ডোনাটের জন্য নীল শেড
+const BLUES = ["#0958d9", "#1677ff", "#4096ff", "#69b1ff", "#91caff", "#bae0ff"];
+
+// ফোনে বাম-ডানে ফাঁকা। 0 দিলে পুরো স্ক্রিন জুড়ে যাবে
+const SIDE = 12;
+
+const fmt = (n?: number) =>
+  `৳${Number(n ?? 0).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+const num = (n?: number) => Number(n ?? 0).toLocaleString("en-US");
+const pct = (part: number, whole: number) =>
+  whole ? Math.round((part / whole) * 100) : 0;
+const wait = (ms: number) => new Promise((res) => setTimeout(res, ms));
+const compact = (n: number) =>
+  new Intl.NumberFormat("en", {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(n);
+
+const dot = (color: string): React.CSSProperties => ({
+  width: 8,
+  height: 8,
+  borderRadius: "50%",
+  background: color,
+  display: "inline-block",
+  flexShrink: 0,
+});
+
+const EXPENSE_LABELS: Record<string, string> = {
+  SALARY_AND_WAGES: "বেতন ও মজুরি",
+  FACTORY_RENT: "ফ্যাক্টরি ভাড়া",
+  OFFICE_RENT: "অফিস ভাড়া",
+  UTILITIES: "ইউটিলিটি",
+  MAINTENANCE_AND_REPAIR: "রক্ষণাবেক্ষণ ও মেরামত",
+  TRANSPORTATION: "পরিবহন",
+  OFFICE_SUPPLIES: "অফিস সামগ্রী",
+  MARKETING_AND_SALES: "মার্কেটিং ও সেলস",
+  TAXES_AND_FEES: "ট্যাক্স ও ফি",
+  MISCELLANEOUS: "বিবিধ",
+  Others: "অন্যান্য",
+  uncategorized: "ক্যাটাগরিহীন",
+};
+
+type ChartItem = { name: string; value: number; color?: string };
+type Lay = { phone: boolean; stack: boolean };
+// এক্সপোর্টে সবসময় DESKTOP লেআউট, যাতে ফোন থেকে নামালেও রিপোর্ট একই থাকে
+const DESKTOP: Lay = { phone: false, stack: false };
+
+const ExportContext = createContext(false);
+
+/* ---------- ছোট কম্পোনেন্ট ---------- */
+
+const SectionHead = ({
+  title,
+  sub,
+}: {
+  title: React.ReactNode;
+  sub?: React.ReactNode;
+}) => (
+  <div style={{ marginBottom: 10 }}>
+    <div style={{ fontSize: 15, fontWeight: 700, lineHeight: 1.3 }}>
+      {title}
+    </div>
+    {sub && <div style={{ fontSize: 12.5, color: C.MUTED }}>{sub}</div>}
+  </div>
+);
+
+const Split = ({
+  left,
+  right,
+  lay,
+  ratio = [1, 1],
+}: {
+  left: React.ReactNode;
+  right: React.ReactNode;
+  lay: Lay;
+  ratio?: [number, number];
+}) => {
+  const line = `1px solid ${C.LINE}`;
+  const sidePad = lay.phone ? SIDE : 0;
+  return (
+    <div
+      style={{
+        display: "grid",
+        gridTemplateColumns: lay.stack
+          ? "minmax(0, 1fr)"
+          : `minmax(0, ${ratio[0]}fr) minmax(0, ${ratio[1]}fr)`,
+      }}>
+      <div
+        style={{
+          minWidth: 0,
+          padding: lay.stack ? `16px ${sidePad}px` : "18px 24px 18px 0",
+          borderRight: lay.stack ? "none" : line,
+          borderBottom: lay.stack ? line : "none",
+        }}>
+        {left}
+      </div>
+      <div
+        style={{
+          minWidth: 0,
+          padding: lay.stack ? `16px ${sidePad}px` : "18px 0 18px 24px",
+        }}>
+        {right}
+      </div>
+    </div>
+  );
+};
+
+type KpiItem = {
+  title: string;
+  value: string;
+  danger?: boolean;
+  color?: string; // মানের রং (না দিলে কালো; danger হলে লাল)
+  dotColor?: string;
+  caption?: string;
+};
+
+const KpiStrip = ({ items, lay }: { items: KpiItem[]; lay: Lay }) => {
+  const cols = lay.phone ? 2 : lay.stack ? 3 : items.length;
+  const lastRowStart = items.length - (items.length % cols || cols);
+  return (
+    <div
+      style={{
+        display: "grid",
+        gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
+        borderTop: `1px solid ${C.LINE}`,
+        borderBottom: `1px solid ${C.LINE}`,
+      }}>
+      {items.map((it, i) => (
+        <div
+          key={it.title}
+          style={{
+            padding: lay.phone ? "10px 12px" : "12px 16px",
+            borderRight:
+              (i + 1) % cols !== 0 && i !== items.length - 1
+                ? `1px solid ${C.LINE}`
+                : "none",
+            borderBottom: i < lastRowStart ? `1px solid ${C.LINE}` : "none",
+            minWidth: 0,
+          }}>
+          <div
+            style={{
+              fontSize: 12.5,
+              color: C.MUTED,
+              display: "flex",
+              alignItems: "center",
+              gap: 6,
+              lineHeight: 1.3,
+            }}>
+            {it.dotColor && <span style={dot(it.dotColor)} />}
+            {it.title}
+          </div>
+          <div
+            style={{
+              fontSize: lay.phone ? 18 : 21,
+              fontWeight: 700,
+              lineHeight: 1.35,
+              color: it.color ?? (it.danger ? C.RED : C.INK),
+              wordBreak: "break-word",
+            }}>
+            {it.value}
+          </div>
+          {it.caption && (
+            <div style={{ fontSize: 11.5, color: C.MUTED }}>{it.caption}</div>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+};
+
+const TabBar = ({
+  value,
+  onChange,
+  items,
+}: {
+  value: string;
+  onChange: (k: string) => void;
+  items: { key: string; label: string }[];
+}) => (
+  <div
+    style={{
+      display: "flex",
+      gap: 24,
+      overflowX: "auto",
+      whiteSpace: "nowrap",
+      borderBottom: `1px solid ${C.LINE}`,
+    }}>
+    {items.map((it) => {
+      const active = it.key === value;
+      return (
+        <button
+          key={it.key}
+          type="button"
+          onClick={() => onChange(it.key)}
+          style={{
+            background: "none",
+            border: "none",
+            borderBottom: `2px solid ${active ? C.INK : "transparent"}`,
+            marginBottom: -1,
+            padding: "10px 0",
+            cursor: "pointer",
+            fontSize: 14.5,
+            fontWeight: active ? 700 : 500,
+            color: active ? C.INK : C.MUTED,
+            fontFamily: "inherit",
+          }}>
+          {it.label}
+        </button>
+      );
+    })}
+  </div>
+);
+
+// লেবেল বামে, মান ডানে (প্রতি সারির মানে আলাদা রং দেওয়া যায়)
+const KVList = ({
+  rows,
+  total,
+}: {
+  rows: { label: React.ReactNode; value: React.ReactNode; color?: string }[];
+  total?: { label: React.ReactNode; value: React.ReactNode; color?: string };
+}) => {
+  const line = `1px solid ${C.LINE}`;
+  const row = (
+    label: React.ReactNode,
+    value: React.ReactNode,
+    key: string | number,
+    bold = false,
+    last = false,
+    color?: string,
+  ) => (
+    <div
+      key={key}
+      style={{
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center",
+        gap: 12,
+        padding: "9px 0",
+        borderBottom: last ? "none" : line,
+        fontWeight: bold ? 700 : 400,
+        fontSize: 14,
+      }}>
+      <span
+        style={{
+          minWidth: 0,
+          wordBreak: "break-word",
+          color: bold ? C.INK : C.MUTED,
+        }}>
+        {label}
+      </span>
+      <span
+        style={{
+          flexShrink: 0,
+          fontVariantNumeric: "tabular-nums",
+          fontWeight: 600,
+          color: color ?? C.INK,
+        }}>
+        {value}
+      </span>
+    </div>
+  );
+  return (
+    <div>
+      {rows.map((r, i) =>
+        row(
+          r.label,
+          r.value,
+          i,
+          false,
+          !total && i === rows.length - 1,
+          r.color,
+        ),
+      )}
+      {total && (
+        <div style={{ borderTop: `2px solid ${C.INK}`, marginTop: 2 }}>
+          {row(total.label, total.value, "total", true, true, total.color)}
+        </div>
+      )}
+    </div>
+  );
+};
+
+const PRow = ({
+  label,
+  percent,
+  color = C.INK,
+}: {
+  label: React.ReactNode;
+  percent: number;
+  color?: string;
+}) => (
+  <div style={{ marginBottom: 10 }}>
+    <div
+      style={{
+        display: "flex",
+        justifyContent: "space-between",
+        fontSize: 14,
+      }}>
+      <span>{label}</span>
+      <b style={{ color }}>{percent}%</b>
+    </div>
+    <Progress
+      percent={percent}
+      showInfo={false}
+      strokeColor={color}
+      trailColor={C.TRACK}
+      size="small"
+    />
+  </div>
+);
+
+const Mark = ({
+  color,
+  children,
+}: {
+  color: string;
+  children: React.ReactNode;
+}) => (
+  <span
+    style={{
+      display: "inline-flex",
+      alignItems: "center",
+      gap: 7,
+      fontWeight: 600,
+    }}>
+    <span style={dot(color)} />
+    {children}
+  </span>
+);
+
+/* ---------- চার্ট (বেস কালো-সাদা; অর্থবোধক জায়গায় রং) ---------- */
+
+const Donut = ({
+  data,
+  lay,
+  palette = GRAYS,
+}: {
+  data: ChartItem[];
+  lay: Lay;
+  palette?: string[];
+}) => {
+  const exporting = useContext(ExportContext);
+  const items = data.filter((d) => d.value > 0);
+  if (!items.length)
+    return (
+      <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="কোনো ডেটা নেই" />
+    );
+  const total = items.reduce((s, d) => s + d.value, 0);
+  const colorOf = (d: ChartItem, i: number) =>
+    d.color ?? palette[i % palette.length];
+
+  return (
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: 18,
+        flexWrap: lay.phone ? "wrap" : "nowrap",
+      }}>
+      <PieChart width={150} height={150} style={{ flexShrink: 0 }}>
+        <Pie
+          data={items}
+          dataKey="value"
+          nameKey="name"
+          innerRadius={46}
+          outerRadius={72}
+          paddingAngle={1}
+          stroke="#fff"
+          strokeWidth={2}
+          isAnimationActive={!exporting}>
+          {items.map((d, i) => (
+            <Cell key={d.name} fill={colorOf(d, i)} />
+          ))}
+        </Pie>
+        <Tooltip formatter={(v: any) => fmt(Number(v))} />
+      </PieChart>
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          gap: 8,
+          minWidth: 160,
+          flex: 1,
+        }}>
+        {items.map((d, i) => (
+          <div
+            key={d.name}
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              gap: 10,
+              fontSize: 13.5,
+            }}>
+            <span
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 8,
+                minWidth: 0,
+              }}>
+              <span
+                style={{
+                  width: 9,
+                  height: 9,
+                  background: colorOf(d, i),
+                  borderRadius: 2,
+                  flexShrink: 0,
+                }}
+              />
+              <span style={{ wordBreak: "break-word" }}>{d.name}</span>
+            </span>
+            <span style={{ flexShrink: 0, fontVariantNumeric: "tabular-nums" }}>
+              <b>{fmt(d.value)}</b>{" "}
+              <span style={{ color: C.MUTED }}>· {pct(d.value, total)}%</span>
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const SimpleBar = ({ data, lay }: { data: ChartItem[]; lay: Lay }) => {
+  const exporting = useContext(ExportContext);
+  return (
+    <ResponsiveContainer width="100%" height={lay.phone ? 230 : 270}>
+      <BarChart
+        data={data}
+        margin={lay.phone ? { left: -12, right: 4 } : undefined}>
+        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={C.LINE} />
+        <XAxis
+          dataKey="name"
+          interval={0}
+          tickLine={false}
+          axisLine={{ stroke: C.LINE }}
+          tick={{ fontSize: lay.phone ? 11 : 12.5, fill: C.INK }}
+        />
+        <YAxis
+          tickLine={false}
+          axisLine={false}
+          tickFormatter={compact}
+          tick={{ fontSize: lay.phone ? 11 : 12, fill: C.MUTED }}
+        />
+        <Tooltip
+          formatter={(v: any) => fmt(Number(v))}
+          cursor={{ fill: "transparent" }}
+        />
+        <Bar
+          dataKey="value"
+          radius={[4, 4, 0, 0]}
+          maxBarSize={44}
+          isAnimationActive={!exporting}>
+          {data.map((d) => (
+            <Cell
+              key={d.name}
+              fill={d.value < 0 ? C.RED : (d.color ?? C.INK)}
+            />
+          ))}
+        </Bar>
+      </BarChart>
+    </ResponsiveContainer>
+  );
+};
+
+const saveFile = (url: string, name: string) => {
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+};
+
+/* ---------- Page ---------- */
+const Reports = () => {
+  const screens = Grid.useBreakpoint();
+  const phone = !screens.md;
+  const live: Lay = { phone, stack: !screens.lg };
+
+  const [range, setRange] = useState<[Dayjs, Dayjs] | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [tab, setTab] = useState("overview");
+  const exportRef = useRef<HTMLDivElement>(null);
+
+  const params = range
+    ? {
+        startDate: range[0].format("YYYY-MM-DD"),
+        endDate: range[1].format("YYYY-MM-DD"),
+      }
+    : {};
+
+  const { data, isLoading, isFetching, error } =
+    useMyFinancialReportQuery(params);
+
+  if (error) return <ErrorPage error={error} />;
+
+  if (isLoading) {
+    return (
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
+          minHeight: "60vh",
+        }}>
+        <Spin size="large" tip="রিপোর্ট লোড হচ্ছে..." />
+      </div>
+    );
+  }
+
+  const r = data?.data;
+
+  const theme = {
+    token: {
+      fontSize: 14,
+      colorPrimary: C.INK,
+      colorText: C.INK,
+      borderRadius: 6,
+      controlHeight: phone ? 38 : 34,
+    },
+    components: {
+      Table: {
+        cellPaddingBlockSM: 9,
+        cellPaddingInlineSM: 10,
+        headerBg: "#ffffff",
+        headerColor: C.MUTED,
+        headerSplitColor: "transparent",
+        borderColor: "#ececec",
+        fontSize: 13.5,
+      },
+    },
+  };
+
+  // ---------- Download ----------
+  const handleDownload = async (type: "pdf" | "png" | "jpg") => {
+    setExporting(true);
+    const hide = message.loading("ডাউনলোড তৈরি হচ্ছে...", 0);
+
+    try {
+      await wait(700);
+      const node = exportRef.current;
+      if (!node) throw new Error("Export node not found");
+
+      const start = r?.period?.startDate;
+      const end = r?.period?.endDate;
+      const fileName = start
+        ? `financial-report_${start}${end && end !== start ? `_to_${end}` : ""}`
+        : "financial-report_all";
+
+      const opts = {
+        pixelRatio: 2,
+        backgroundColor: "#ffffff",
+        cacheBust: true,
+      };
+
+      if (type === "png") {
+        saveFile(await toPng(node, opts), `${fileName}.png`);
+      } else if (type === "jpg") {
+        saveFile(
+          await toJpeg(node, { ...opts, quality: 0.95 }),
+          `${fileName}.jpg`,
+        );
+      } else {
+        const pdf = new jsPDF({
+          orientation: "portrait",
+          unit: "mm",
+          format: "a4",
+        });
+        const margin = 10;
+        const maxW = pdf.internal.pageSize.getWidth() - margin * 2;
+        const maxH = pdf.internal.pageSize.getHeight() - margin * 2;
+        const pages = Array.from(
+          node.querySelectorAll<HTMLElement>("[data-pdf-page]"),
+        );
+
+        for (let i = 0; i < pages.length; i++) {
+          const el = pages[i];
+          const img = await toPng(el, opts);
+
+          let w = maxW;
+          let h = (el.offsetHeight / el.offsetWidth) * w;
+          if (h > maxH) {
+            h = maxH;
+            w = (el.offsetWidth / el.offsetHeight) * h;
+          }
+
+          if (i > 0) pdf.addPage();
+          pdf.addImage(img, "PNG", margin + (maxW - w) / 2, margin, w, h);
+        }
+        pdf.save(`${fileName}.pdf`);
+      }
+
+      message.success("ডাউনলোড সম্পন্ন হয়েছে");
+    } catch (e) {
+      console.error(e);
+      message.error("ডাউনলোড করা যায়নি, আবার চেষ্টা করুন");
+    } finally {
+      hide();
+      setExporting(false);
+    }
+  };
+
+  // ---------- তারিখ ফিল্টার ----------
+  const presets: { label: string; value: [Dayjs, Dayjs] }[] = [
+    { label: "আজ", value: [dayjs(), dayjs()] },
+    { label: "গত ৭ দিন", value: [dayjs().subtract(6, "day"), dayjs()] },
+    { label: "এই মাস", value: [dayjs().startOf("month"), dayjs()] },
+    {
+      label: "গত মাস",
+      value: [
+        dayjs().subtract(1, "month").startOf("month"),
+        dayjs().subtract(1, "month").endOf("month"),
+      ],
+    },
+  ];
+
+  const isActivePreset = (v: [Dayjs, Dayjs]) =>
+    !!range && range[0].isSame(v[0], "day") && range[1].isSame(v[1], "day");
+
+  const noFuture = (d: Dayjs) => d.isAfter(dayjs(), "day");
+
+  const onStart = (d: Dayjs | null) => {
+    if (!d) {
+      setRange(null);
+      return;
+    }
+    const end = range?.[1];
+    setRange([d, end && !end.isBefore(d, "day") ? end : d]);
+  };
+  const onEnd = (d: Dayjs | null) => {
+    if (!d) return;
+    const start = range?.[0] ?? d;
+    setRange([start.isAfter(d, "day") ? d : start, d]);
+  };
+
+  const labelStyle: React.CSSProperties = {
+    fontSize: 12,
+    color: C.MUTED,
+    marginBottom: 3,
+  };
+
+  // ফোন: শুরু ও শেষের তারিখ একটার নিচে একটা
+  const phoneDateFilter = (
+    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      <div>
+        <div style={labelStyle}>শুরুর তারিখ</div>
+        <DatePicker
+          style={{ width: "100%" }}
+          value={range?.[0] ?? null}
+          onChange={onStart}
+          disabledDate={noFuture}
+          format="DD/MM/YYYY"
+          placeholder="শুরুর তারিখ বেছে নিন"
+          inputReadOnly
+          allowClear
+        />
+      </div>
+      <div>
+        <div style={labelStyle}>শেষের তারিখ</div>
+        <DatePicker
+          style={{ width: "100%" }}
+          value={range?.[1] ?? null}
+          onChange={onEnd}
+          disabledDate={(d) =>
+            noFuture(d) || (!!range && d.isBefore(range[0], "day"))
+          }
+          format="DD/MM/YYYY"
+          placeholder="শেষের তারিখ বেছে নিন"
+          inputReadOnly
+          allowClear={false}
+          disabled={!range}
+        />
+      </div>
+      <div
+        style={{
+          display: "flex",
+          gap: 8,
+          overflowX: "auto",
+          paddingBottom: 2,
+          WebkitOverflowScrolling: "touch",
+        }}>
+        {[
+          { label: "সব সময়", value: null as [Dayjs, Dayjs] | null },
+          ...presets,
+        ].map((p) => {
+          const active = p.value ? isActivePreset(p.value) : !range;
+          return (
+            <Tag.CheckableTag
+              key={p.label}
+              checked={active}
+              onChange={() => setRange(p.value)}
+              style={{
+                flexShrink: 0,
+                marginInlineEnd: 0,
+                padding: "3px 14px",
+                borderRadius: 999,
+                border: `1px solid ${active ? C.INK : C.LINE}`,
+                whiteSpace: "nowrap",
+              }}>
+              {p.label}
+            </Tag.CheckableTag>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  const downloadBtn = (
+    <Dropdown
+      disabled={!r}
+      trigger={["click"]}
+      placement="bottomRight"
+      menu={{
+        items: [
+          { key: "pdf", icon: <FilePdfOutlined />, label: "PDF হিসেবে" },
+          { key: "png", icon: <FileImageOutlined />, label: "PNG হিসেবে" },
+          { key: "jpg", icon: <FileImageOutlined />, label: "JPG হিসেবে" },
+        ],
+        onClick: ({ key }) => handleDownload(key as "pdf" | "png" | "jpg"),
+      }}>
+      <Button
+        type="primary"
+        icon={<DownloadOutlined />}
+        loading={exporting}
+        disabled={!r}>
+        ডাউনলোড
+      </Button>
+    </Dropdown>
+  );
+
+  const periodText = r?.period?.startDate
+    ? `${r.period.startDate} থেকে ${r.period.endDate}`
+    : "সব সময়ের রিপোর্ট";
+
+  // ---------- হেডার ----------
+  const header = phone ? (
+    <div
+      style={{
+        padding: `0 ${SIDE}px 12px`,
+        display: "flex",
+        flexDirection: "column",
+        gap: 12,
+      }}>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "flex-start",
+          gap: 10,
+        }}>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontSize: 19, fontWeight: 700, lineHeight: 1.3 }}>
+            ফাইন্যান্সিয়াল রিপোর্ট
+          </div>
+          <div style={{ fontSize: 13, color: C.MUTED }}>{periodText}</div>
+        </div>
+        <div style={{ flexShrink: 0 }}>{downloadBtn}</div>
+      </div>
+      {phoneDateFilter}
+    </div>
+  ) : (
+    <div
+      style={{
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "flex-end",
+        flexWrap: "wrap",
+        gap: 12,
+        paddingBottom: 14,
+      }}>
+      <div>
+        <div style={{ fontSize: 24, fontWeight: 700, lineHeight: 1.3 }}>
+          ফাইন্যান্সিয়াল রিপোর্ট
+        </div>
+        <div style={{ fontSize: 13, color: C.MUTED }}>{periodText}</div>
+      </div>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 12,
+          flexWrap: "wrap",
+        }}>
+        <RangePicker
+          value={range}
+          onChange={(dates) =>
+            setRange(
+              dates && dates[0] && dates[1] ? [dates[0], dates[1]] : null,
+            )
+          }
+          allowClear
+          format="DD/MM/YYYY"
+          disabledDate={noFuture}
+          presets={presets}
+          style={{ width: 280 }}
+        />
+        <Button
+          icon={<ReloadOutlined />}
+          onClick={() => setRange(null)}
+          disabled={!range}>
+          মুছুন
+        </Button>
+        {downloadBtn}
+      </div>
+    </div>
+  );
+
+  if (!r) {
+    return (
+      <ConfigProvider theme={theme}>
+        <div style={{ padding: phone ? "12px 0 24px" : "20px 24px" }}>
+          {header}
+          <Empty
+            description="এই সময়ে কোনো রিপোর্ট পাওয়া যায়নি"
+            style={{ marginTop: 60 }}
+          />
+        </div>
+      </ConfigProvider>
+    );
+  }
+
+  const {
+    sales,
+    expenses,
+    products,
+    transactions,
+    supplierAccount,
+    ledger,
+    profitAndLoss,
+    comparison,
+  } = r;
+
+  const isProfit = comparison.status === "PROFIT";
+  const isLoss = comparison.status === "LOSS";
+  const statusDot = isProfit ? C.BLUE : isLoss ? C.RED : C.GRAY;
+  const statusBg = isProfit ? C.BLUE_BG : isLoss ? C.RED_BG : "#f5f5f5";
+  const statusText = isProfit
+    ? "লাভে আছেন"
+    : isLoss
+      ? "লোকসানে আছেন"
+      : "লাভ-লোকসান সমান";
+
+  // বর্তমান স্টক সর্বকালের, তাই পিরিয়ডের হিসাবের জন্য আলাদা
+  const periodRemaining = Math.max(
+    0,
+    products.totalQuantity - products.totalSoldQuantity,
+  );
+
+  // ---------- ডেটা ----------
+  const expenseRows = Object.entries(expenses)
+    .filter(([key]) => key !== "totalExpenses")
+    .map(([key, value]) => ({
+      key,
+      name: EXPENSE_LABELS[key] ?? key,
+      amount: value as number,
+    }))
+    .sort((a, b) => b.amount - a.amount);
+
+  const expensePie: ChartItem[] = expenseRows.map((e) => ({
+    name: e.name,
+    value: e.amount,
+  }));
+
+  const plBars: ChartItem[] = [
+    { name: "বিক্রি", value: profitAndLoss.totalSales, color: C.INK },
+    { name: "COGS", value: profitAndLoss.costOfGoodsSold, color: C.GRAY },
+    { name: "Gross Profit", value: profitAndLoss.grossProfit, color: C.BLUE },
+    { name: "খরচ", value: profitAndLoss.totalExpenses, color: C.RED },
+    { name: "Net Profit", value: profitAndLoss.netProfit, color: C.BLUE },
+  ]; // নেগেটিভ হলে SimpleBar নিজেই লাল করে দেয়
+
+  const salesPie: ChartItem[] = [
+    { name: "পেইড", value: sales.totalPaid, color: C.BLUE },
+    { name: "বাকি", value: sales.totalRemaining, color: C.AMBER },
+    { name: "আনপেইড", value: sales.totalUnpaid, color: C.RED },
+  ];
+
+  const trxTypeBars: ChartItem[] = [
+    { name: "Purchase", value: transactions.byType.PURCHASE, color: C.INK },
+    { name: "Payment", value: transactions.byType.PAYMENT, color: C.BLUE },
+    { name: "Return", value: transactions.byType.RETURN, color: C.AMBER },
+  ];
+
+  const trxMethodPie: ChartItem[] = [
+    "CASH",
+    "BKASH",
+    "NAGAD",
+    "BANK",
+    "CHEQUE",
+  ].map((m) => ({
+    name: m,
+    value: transactions.byPaymentMethod[m],
+  }));
+
+  const ledgerColumns = (color: string) => [
+    { title: "খাত", dataIndex: "head", key: "head" },
+    {
+      title: "টাকা",
+      dataIndex: "amount",
+      key: "amount",
+      align: "right" as const,
+      render: (v: number) => (
+        <span style={{ color, fontWeight: 600 }}>{fmt(v)}</span>
+      ),
+    },
+  ];
+
+  const cashDot =
+    comparison.cashStatus === "POSITIVE"
+      ? C.BLUE
+      : comparison.cashStatus === "NEGATIVE"
+        ? C.RED
+        : C.GRAY;
+
+  const isCredit = ledger.balanceType === "CREDIT";
+
+  // ---------- সেকশন (lay অনুযায়ী ফোন / ডেক্সটপ; এক্সপোর্টে সবসময় DESKTOP) ----------
+  const build = (lay: Lay) => {
+    const p = lay.phone;
+    const sp = p ? SIDE : 0;
+
+    const banner = (
+      <div
+        style={{
+          margin: `0 ${sp}px 10px`,
+          padding: "10px 14px",
+          background: statusBg,
+          borderLeft: `4px solid ${statusDot}`,
+          borderRadius: 6,
+          display: "flex",
+          alignItems: "center",
+          gap: 8,
+          fontSize: 15,
+          flexWrap: "wrap",
+        }}>
+        <b style={{ color: statusDot }}>{statusText}:</b>
+        <span>
+          {fmt(Math.abs(profitAndLoss.netProfit))} (বিক্রির{" "}
+          {Math.abs(comparison.profitPercentOnSales)}%)
+        </span>
+      </div>
+    );
+
+    const kpiRow = (
+      <KpiStrip
+        lay={lay}
+        items={[
+          { title: "মোট বিক্রি", value: fmt(profitAndLoss.totalSales) },
+          {
+            title: "মোট খরচ (COGS + Expenses)",
+            value: fmt(comparison.totalCost),
+          },
+          {
+            title: "নেট প্রফিট",
+            value: fmt(profitAndLoss.netProfit),
+            dotColor: statusDot,
+            color: profitAndLoss.netProfit < 0 ? C.RED : C.BLUE,
+          },
+          {
+            title: "ক্লোজিং ব্যালেন্স",
+            value: fmt(ledger.closingBalance),
+            color: ledger.closingBalance < 0 ? C.RED : C.BLUE,
+          },
+          {
+            title: "মোট পাওনা (Receivable)",
+            value: fmt(sales.totalReceivable),
+            color: C.BLUE,
+          },
+          {
+            title: "মোট দেনা (সর্বকালের)",
+            value: fmt(supplierAccount.totalPayable),
+            color: C.RED,
+          },
+        ]}
+      />
+    );
+
+    const overview = (
+      <Split
+        lay={lay}
+        ratio={[13, 10]}
+        left={
+          <>
+            <SectionHead
+              title="লাভ-ক্ষতির চিত্র"
+              sub="বিক্রি থেকে নেট প্রফিট পর্যন্ত"
+            />
+            <SimpleBar data={plBars} lay={lay} />
+          </>
+        }
+        right={
+          <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+            <div>
+              <SectionHead title="লাভ-ক্ষতির হিসাব" />
+              <KVList
+                rows={[
+                  { label: "মোট বিক্রি", value: fmt(profitAndLoss.totalSales) },
+                  {
+                    label: "বিক্রীত পণ্যের খরচ (COGS)",
+                    value: fmt(profitAndLoss.costOfGoodsSold),
+                  },
+                  {
+                    label: "গ্রস প্রফিট",
+                    value: fmt(profitAndLoss.grossProfit),
+                    color: profitAndLoss.grossProfit < 0 ? C.RED : C.BLUE,
+                  },
+                  { label: "মোট খরচ", value: fmt(profitAndLoss.totalExpenses) },
+                ]}
+                total={{
+                  label: "নেট প্রফিট",
+                  value: fmt(profitAndLoss.netProfit),
+                  color: profitAndLoss.netProfit < 0 ? C.RED : C.BLUE,
+                }}
+              />
+            </div>
+            <div>
+              <SectionHead title="তুলনামূলক বিশ্লেষণ" />
+              <KVList
+                rows={[
+                  {
+                    label: "মোট আয় (Revenue)",
+                    value: fmt(comparison.totalRevenue),
+                  },
+                  {
+                    label: "মোট খরচ (COGS + Expenses)",
+                    value: fmt(comparison.totalCost),
+                  },
+                  {
+                    label: "গ্রস মার্জিন (বিক্রির ওপর)",
+                    value: `${Number(profitAndLoss.grossMargin ?? 0).toFixed(2)}%`,
+                  },
+                  {
+                    label: "বিক্রির ওপর লাভ/ক্ষতি",
+                    value: `${Number(comparison.profitPercentOnSales ?? 0).toFixed(2)}%`,
+                    color: statusDot,
+                  },
+                  {
+                    label: "খরচের ওপর লাভ/ক্ষতি",
+                    value: `${Number(comparison.profitPercentOnCost ?? 0).toFixed(2)}%`,
+                    color: statusDot,
+                  },
+                  {
+                    label: "ক্যাশ অবস্থা",
+                    value: <Mark color={cashDot}>{comparison.cashStatus}</Mark>,
+                  },
+                ]}
+              />
+            </div>
+          </div>
+        }
+      />
+    );
+
+    const salesT = (
+      <>
+        <KpiStrip
+          lay={lay}
+          items={[
+            { title: "মোট ইনভয়েস", value: num(sales.totalInvoices) },
+            { title: "মোট বিক্রি", value: fmt(sales.totalSales) },
+            {
+              title: "পেইড",
+              value: fmt(sales.totalPaid),
+              dotColor: C.BLUE,
+              color: C.BLUE,
+            },
+            {
+              title: "বাকি",
+              value: fmt(sales.totalRemaining),
+              dotColor: C.AMBER,
+            },
+            {
+              title: "আনপেইড",
+              value: fmt(sales.totalUnpaid),
+              dotColor: C.RED,
+              color: C.RED,
+            },
+          ]}
+        />
+        <Split
+          lay={lay}
+          left={
+            <>
+              <SectionHead
+                title="পেমেন্ট বণ্টন"
+                sub={`মোট বিক্রি ${fmt(sales.totalSales)}`}
+              />
+              <Donut data={salesPie} lay={lay} />
+            </>
+          }
+          right={
+            <>
+              <SectionHead title="আদায়ের অবস্থা" />
+              <KVList
+                rows={[
+                  {
+                    label: "মোট পাওনা (Receivable)",
+                    value: fmt(sales.totalReceivable),
+                    color: C.BLUE,
+                  },
+                ]}
+              />
+              <div style={{ marginTop: 14 }}>
+                <PRow
+                  label="পেইড"
+                  percent={pct(sales.totalPaid, sales.totalSales)}
+                  color={C.BLUE}
+                />
+                <PRow
+                  label="বাকি"
+                  percent={pct(sales.totalRemaining, sales.totalSales)}
+                  color={C.AMBER}
+                />
+                <PRow
+                  label="আনপেইড"
+                  percent={pct(sales.totalUnpaid, sales.totalSales)}
+                  color={C.RED}
+                />
+              </div>
+            </>
+          }
+        />
+      </>
+    );
+
+    const expensesT = (
+      <Split
+        lay={lay}
+        ratio={[10, 14]}
+        left={
+          <>
+            <SectionHead
+              title="খরচের ভাগ"
+              sub={`মোট খরচ ${fmt(expenses.totalExpenses)}`}
+            />
+            <Donut data={expensePie} lay={lay} palette={REDS} />
+          </>
+        }
+        right={
+          <>
+            <SectionHead title="ক্যাটাগরি অনুযায়ী খরচ" />
+            {p ? (
+              expenseRows.length ? (
+                <div>
+                  {expenseRows.map((e, i) => (
+                    <div
+                      key={e.key}
+                      style={{
+                        padding: "9px 0",
+                        borderBottom:
+                          i === expenseRows.length - 1
+                            ? "none"
+                            : `1px solid ${C.LINE}`,
+                      }}>
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          gap: 12,
+                          fontSize: 14,
+                        }}>
+                        <span>{e.name}</span>
+                        <b>{fmt(e.amount)}</b>
+                      </div>
+                      <Progress
+                        percent={pct(e.amount, expenses.totalExpenses)}
+                        size="small"
+                        strokeColor={C.RED}
+                        trailColor={C.TRACK}
+                      />
+                    </div>
+                  ))}
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      paddingTop: 10,
+                      borderTop: `2px solid ${C.INK}`,
+                      fontWeight: 700,
+                    }}>
+                    <span>মোট</span>
+                    <span style={{ color: C.RED }}>
+                      {fmt(expenses.totalExpenses)}
+                    </span>
+                  </div>
+                </div>
+              ) : (
+                <Empty
+                  image={Empty.PRESENTED_IMAGE_SIMPLE}
+                  description="কোনো খরচ নেই"
+                />
+              )
+            ) : (
+              <Table
+                size="small"
+                pagination={false}
+                rowKey="key"
+                dataSource={expenseRows}
+                columns={[
+                  { title: "ক্যাটাগরি", dataIndex: "name" },
+                  {
+                    title: "টাকা",
+                    dataIndex: "amount",
+                    align: "right",
+                    render: (v: number) => fmt(v),
+                  },
+                  {
+                    title: "অংশ",
+                    dataIndex: "amount",
+                    key: "share",
+                    width: 190,
+                    render: (v: number) => (
+                      <Progress
+                        percent={pct(v, expenses.totalExpenses)}
+                        size="small"
+                        strokeColor={C.RED}
+                        trailColor={C.TRACK}
+                      />
+                    ),
+                  },
+                ]}
+                summary={() => (
+                  <Table.Summary.Row>
+                    <Table.Summary.Cell index={0}>
+                      <b>মোট</b>
+                    </Table.Summary.Cell>
+                    <Table.Summary.Cell index={1} align="right">
+                      <b style={{ color: C.RED }}>
+                        {fmt(expenses.totalExpenses)}
+                      </b>
+                    </Table.Summary.Cell>
+                    <Table.Summary.Cell index={2} />
+                  </Table.Summary.Row>
+                )}
+              />
+            )}
+          </>
+        }
+      />
+    );
+
+    const productsT = (
+      <>
+        <KpiStrip
+          lay={lay}
+          items={[
+            { title: "মোট পণ্য (এন্ট্রি)", value: num(products.totalProducts) },
+            {
+              title: "কেনা পণ্যের মোট মূল্য",
+              value: fmt(products.totalAmount),
+            },
+            { title: "বর্তমান স্টকের মূল্য", value: fmt(products.stockValue) },
+            {
+              title: "বর্তমান স্টক (পিস)",
+              value: num(products.remainingStockQuantity),
+            },
+          ]}
+        />
+        <Split
+          lay={lay}
+          left={
+            <>
+              <SectionHead
+                title="পরিমাণ"
+                sub="এই সময়ের কেনা, বিক্রি ও বাকি (পিস)"
+              />
+              <SimpleBar
+                lay={lay}
+                data={[
+                  {
+                    name: "মোট কেনা",
+                    value: products.totalQuantity,
+                    color: C.INK,
+                  },
+                  {
+                    name: "বিক্রিত",
+                    value: products.totalSoldQuantity,
+                    color: C.BLUE,
+                  },
+                  { name: "বাকি", value: periodRemaining, color: C.AMBER },
+                ]}
+              />
+            </>
+          }
+          right={
+            <>
+              <SectionHead title="স্টকের অবস্থা" />
+              <PRow
+                label="বিক্রিত"
+                percent={pct(
+                  products.totalSoldQuantity,
+                  products.totalQuantity,
+                )}
+                color={C.BLUE}
+              />
+              <PRow
+                label="স্টকে আছে"
+                percent={pct(periodRemaining, products.totalQuantity)}
+                color={C.AMBER}
+              />
+              <div style={{ marginTop: 8 }}>
+                <KVList
+                  rows={[
+                    {
+                      label: "মোট কেনা পরিমাণ",
+                      value: num(products.totalQuantity),
+                    },
+                    {
+                      label: "মোট বিক্রিত পরিমাণ",
+                      value: num(products.totalSoldQuantity),
+                      color: C.BLUE,
+                    },
+                  ]}
+                />
+              </div>
+            </>
+          }
+        />
+      </>
+    );
+
+    const supplierT = (
+      <>
+        <KpiStrip
+          lay={lay}
+          items={[
+            { title: "সাপ্লায়ার", value: num(supplierAccount.totalSuppliers) },
+            { title: "মোট কেনা", value: fmt(supplierAccount.totalPurchase) },
+            {
+              title: "পেমেন্ট",
+              value: fmt(supplierAccount.totalPayment),
+              color: C.BLUE,
+            },
+            {
+              title: "রিটার্ন",
+              value: fmt(supplierAccount.totalReturn),
+              dotColor: C.AMBER,
+            },
+            {
+              title: "এই সময়ের দেনা",
+              value: fmt(supplierAccount.periodPayable),
+              color: C.RED,
+            },
+            {
+              title: "মোট দেনা (সর্বকালের)",
+              value: fmt(supplierAccount.totalPayable),
+              dotColor: C.RED,
+              color: C.RED,
+            },
+          ]}
+        />
+        <Split
+          lay={lay}
+          left={
+            <>
+              <SectionHead
+                title="লেনদেনের ধরন"
+                sub={`মোট ${fmt(transactions.byType.total)}`}
+              />
+              <SimpleBar data={trxTypeBars} lay={lay} />
+            </>
+          }
+          right={
+            <>
+              <SectionHead
+                title="পেমেন্ট মাধ্যম"
+                sub={`মোট ${fmt(transactions.byPaymentMethod.total)}`}
+              />
+              <Donut data={trxMethodPie} lay={lay} palette={BLUES} />
+            </>
+          }
+        />
+      </>
+    );
+
+    const ledgerSide = (
+      entries: { head: string; amount: number }[],
+      total: number,
+      markColor: string,
+      tint: string,
+      title: string,
+      totalLabel: string,
+    ) => (
+      <>
+        <div
+          style={{
+            background: tint,
+            borderLeft: `3px solid ${markColor}`,
+            padding: "8px 12px",
+            marginBottom: 10,
+            borderRadius: 4,
+            fontSize: 15,
+          }}>
+          <Mark color={markColor}>{title}</Mark>
+        </div>
+        {p ? (
+          entries.length ? (
+            <KVList
+              rows={entries.map((e) => ({
+                label: e.head,
+                value: fmt(e.amount),
+                color: markColor,
+              }))}
+              total={{
+                label: totalLabel,
+                value: fmt(total),
+                color: markColor,
+              }}
+            />
+          ) : (
+            <Empty
+              image={Empty.PRESENTED_IMAGE_SIMPLE}
+              description="কোনো এন্ট্রি নেই"
+            />
+          )
+        ) : (
+          <Table
+            size="small"
+            pagination={false}
+            rowKey="head"
+            dataSource={entries}
+            columns={ledgerColumns(markColor)}
+            summary={() => (
+              <Table.Summary.Row>
+                <Table.Summary.Cell index={0}>
+                  <b>{totalLabel}</b>
+                </Table.Summary.Cell>
+                <Table.Summary.Cell index={1} align="right">
+                  <b style={{ color: markColor }}>{fmt(total)}</b>
+                </Table.Summary.Cell>
+              </Table.Summary.Row>
+            )}
+          />
+        )}
+      </>
+    );
+
+    const ledgerT = (
+      <>
+        <Split
+          lay={lay}
+          left={ledgerSide(
+            ledger.credit.entries,
+            ledger.credit.total,
+            C.BLUE,
+            C.BLUE_BG,
+            "ক্রেডিট (টাকা আসা)",
+            "মোট ক্রেডিট",
+          )}
+          right={ledgerSide(
+            ledger.debit.entries,
+            ledger.debit.total,
+            C.RED,
+            C.RED_BG,
+            "ডেবিট (টাকা যাওয়া)",
+            "মোট ডেবিট",
+          )}
+        />
+        <div
+          style={{
+            background: isCredit ? C.BLUE_BG : C.RED_BG,
+            borderTop: `1px solid ${C.LINE}`,
+            borderBottom: `1px solid ${C.LINE}`,
+            padding: `14px ${sp}px`,
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: 12,
+            flexWrap: "wrap",
+          }}>
+          <div>
+            <div style={{ fontSize: 12.5, color: C.MUTED }}>
+              ক্লোজিং ব্যালেন্স
+            </div>
+            <div
+              style={{
+                fontSize: p ? 22 : 26,
+                fontWeight: 700,
+                color: isCredit ? C.BLUE : C.RED,
+              }}>
+              {fmt(Math.abs(ledger.closingBalance))}
+            </div>
+          </div>
+          <Mark color={isCredit ? C.BLUE : C.RED}>{ledger.balanceType}</Mark>
+        </div>
+      </>
+    );
+
+    return {
+      banner,
+      kpiRow,
+      overview,
+      salesT,
+      expensesT,
+      productsT,
+      supplierT,
+      ledgerT,
+    };
+  };
+
+  const ui = build(live);
+  const ex = exporting ? build(DESKTOP) : null;
+
+  const tabs = [
+    { key: "overview", label: "সারসংক্ষেপ", node: ui.overview },
+    { key: "sales", label: "বিক্রি", node: ui.salesT },
+    { key: "expenses", label: "খরচ", node: ui.expensesT },
+    { key: "products", label: "পণ্য ও স্টক", node: ui.productsT },
+    { key: "supplier", label: "সাপ্লায়ার ও লেনদেন", node: ui.supplierT },
+    { key: "ledger", label: "লেজার", node: ui.ledgerT },
+  ];
+  const activeNode = (tabs.find((t) => t.key === tab) ?? tabs[0]).node;
+
+  const exportSections = ex
+    ? [
+        { title: "বিক্রি", content: ex.salesT },
+        { title: "খরচ", content: ex.expensesT },
+        { title: "পণ্য ও স্টক", content: ex.productsT },
+        { title: "সাপ্লায়ার ও লেনদেন", content: ex.supplierT },
+        { title: "লেজার", content: ex.ledgerT },
+      ]
+    : [];
+
+  const exportTitle = (t: string) => (
+    <div
+      style={{
+        fontSize: 18,
+        fontWeight: 700,
+        borderBottom: `2px solid ${C.INK}`,
+        paddingBottom: 6,
+        marginBottom: 4,
+      }}>
+      {t}
+    </div>
+  );
+
+  return (
+    <ConfigProvider theme={theme}>
+      <Spin spinning={isFetching}>
+        <div
+          style={{
+            padding: phone ? "12px 0 24px" : "20px 24px 24px",
+            overflowX: "hidden",
+            color: C.INK,
+          }}>
+          {header}
+          {ui.banner}
+          {ui.kpiRow}
+          <div style={{ padding: `0 ${phone ? SIDE : 0}px`, marginTop: 4 }}>
+            <TabBar
+              value={tab}
+              onChange={setTab}
+              items={tabs.map((t) => ({ key: t.key, label: t.label }))}
+            />
+          </div>
+          {activeNode}
+        </div>
+      </Spin>
+
+      {/* শুধু এক্সপোর্টের সময় স্ক্রিনের বাইরে রেন্ডার হয় (সবসময় ডেক্সটপ লেআউটে) */}
+      {exporting && ex && (
+        <div style={{ position: "fixed", left: -10000, top: 0 }} aria-hidden>
+          <ExportContext.Provider value={true}>
+            <div
+              ref={exportRef}
+              style={{ width: 1200, background: "#fff", color: C.INK }}>
+              <div data-pdf-page style={{ padding: 24, background: "#fff" }}>
+                <div style={{ fontSize: 24, fontWeight: 700 }}>
+                  ফাইন্যান্সিয়াল রিপোর্ট
+                </div>
+                <div style={{ fontSize: 13, color: C.MUTED }}>
+                  {periodText}
+                  {" | তৈরির সময়: "}
+                  {dayjs().format("DD MMM YYYY, hh:mm A")}
+                </div>
+                <div style={{ marginTop: 12 }}>
+                  {ex.banner}
+                  {ex.kpiRow}
+                  {exportTitle("সারসংক্ষেপ")}
+                  {ex.overview}
+                </div>
+              </div>
+
+              {exportSections.map((s) => (
+                <div
+                  key={s.title}
+                  data-pdf-page
+                  style={{ padding: 24, background: "#fff" }}>
+                  {exportTitle(s.title)}
+                  {s.content}
+                </div>
+              ))}
+            </div>
+          </ExportContext.Provider>
+        </div>
+      )}
+    </ConfigProvider>
+  );
+};
+
+export default Reports;
