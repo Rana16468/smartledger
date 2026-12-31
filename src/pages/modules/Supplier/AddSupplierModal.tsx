@@ -2,6 +2,7 @@ import React from "react";
 import { Form, Input, Modal, message } from "antd";
 import { useRecordedSuppliersMutation } from "../../../redux/features/supplierApi";
 import { getApiErrorMessage } from "./getApiErrorMessage";
+import { useTranslation } from "react-i18next";
 
 interface IAddSupplierModalProps {
   open: boolean;
@@ -21,6 +22,7 @@ const AddSupplierModal = ({
   onClose,
   onSuccess,
 }: IAddSupplierModalProps) => {
+  const { t } = useTranslation();
   const [form] = Form.useForm<IAddSupplierForm>();
   const [messageApi, contextHolder] = message.useMessage();
   const [recordSupplier, { isLoading }] = useRecordedSuppliersMutation();
@@ -36,12 +38,12 @@ const AddSupplierModal = ({
 
     try {
       await recordSupplier(payload).unwrap();
-      messageApi.success("Supplier added successfully");
+      messageApi.success(t("Supplier added successfully"));
       form.resetFields();
       onClose();
       onSuccess?.();
     } catch (err) {
-      messageApi.error(getApiErrorMessage(err, "Failed to add supplier."));
+      messageApi.error(getApiErrorMessage(err, t("Failed to add supplier.")));
     }
   };
 
@@ -49,11 +51,11 @@ const AddSupplierModal = ({
     <>
       {contextHolder}
       <Modal
-        title="Add Supplier"
+        title={t("Add Supplier")}
         open={open}
         onCancel={onClose}
         onOk={() => form.submit()}
-        okText="Add supplier"
+        okText={t("Add supplier")}
         confirmLoading={isLoading}
         cancelButtonProps={{ disabled: isLoading }}
         maskClosable={!isLoading}
@@ -65,32 +67,32 @@ const AddSupplierModal = ({
           requiredMark="optional"
           style={{ marginTop: 16 }}>
           <Form.Item
-            label="Company Name"
+            label={t("Company Name")}
             name="companyName"
             rules={[
-              { required: true, whitespace: true, message: "Company name is required" },
+              { required: true, whitespace: true, message: t("Company name is required") },
             ]}>
-            <Input placeholder="e.g. Pragati Enterprise" autoFocus />
+            <Input placeholder={t("e.g. Pragati Enterprise")} autoFocus />
           </Form.Item>
 
-          <Form.Item label="Contact Person" name="name">
-            <Input placeholder="e.g. Mohammad Rana" />
+          <Form.Item label={t("Contact Person")} name="name">
+            <Input placeholder={t("e.g. Mohammad Rana")} />
           </Form.Item>
 
           <Form.Item
-            label="Phone"
+            label={t("Phone")}
             name="phone"
             rules={[
               {
                 pattern: /^(\+?88)?01[3-9]\d{8}$/,
-                message: "Enter a valid Bangladeshi phone number",
+                message: t("Enter a valid Bangladeshi phone number"),
               },
             ]}>
-            <Input placeholder="e.g. 01828177983" />
+            <Input placeholder={t("e.g. 01828177983")} />
           </Form.Item>
 
-          <Form.Item label="Address" name="address">
-            <Input.TextArea rows={2} placeholder="e.g. Thakurgaon Road, Thakurgaon" />
+          <Form.Item label={t("Address")} name="address">
+            <Input.TextArea rows={2} placeholder={t("e.g. Thakurgaon Road, Thakurgaon")} />
           </Form.Item>
         </Form>
       </Modal>

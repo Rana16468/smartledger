@@ -453,7 +453,7 @@ const EditInvoice = ({ open, invoiceId, onClose }: EditInvoiceProps) => {
     if (isLoadingInvoice || !invoice) {
       return (
         <div style={{ textAlign: "center", padding: "48px 0" }}>
-          <Spin size="large" />
+          <Spin size="small" />
         </div>
       );
     }
@@ -466,7 +466,7 @@ const EditInvoice = ({ open, invoiceId, onClose }: EditInvoiceProps) => {
         // মূল ফিক্স: unmount হলে আগের ইনভয়েসের মান ফর্ম স্টোরে জমা থাকবে না
         preserve={false}
         layout="vertical"
-        size="large"
+        size="middle"
         initialValues={buildFormValues(invoice)}>
         <Row gutter={16}>
           <Col xs={24} sm={12}>

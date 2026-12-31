@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Outlet } from "react-router-dom";
+import { ConfigProvider, theme } from "antd";
+import enUS from "antd/locale/en_US";
+import bnBD from "antd/locale/bn_BD";
+import dayjs from "dayjs";
+import "dayjs/locale/bn";
+import { useTranslation } from "react-i18next";
 import { API_BASE_URL } from "./lib/api";
 import { useAppDispatch, useAppSelector } from "./redux/hooks";
 import { setCredentials } from "./redux/slices/authSlice";
@@ -8,6 +14,8 @@ import { TOKEN_NAME, tokenRecorded } from "./components/utils/LocalStore";
 export default function App() {
   const dispatch = useAppDispatch();
   const dark = useAppSelector((state) => state.ui.dark);
+  const { i18n, t } = useTranslation();
+  const language = i18n.resolvedLanguage === "bn" ? "bn" : "en";
   const isAuthenticated = useAppSelector(
     (state) => state.auth.isAuthenticated,
   );
@@ -17,6 +25,10 @@ export default function App() {
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
   }, [dark]);
+
+  useEffect(() => {
+    dayjs.locale(language === "bn" ? "bn" : "en");
+  }, [language]);
 
   useEffect(() => {
     let active = true;
@@ -88,10 +100,44 @@ export default function App() {
   if (restoringSession) {
     return (
       <main className="grid min-h-screen place-items-center text-sm text-slate-500">
-        Checking your sign-in…
+        {t("Checking your sign-in…")}
       </main>
     );
   }
 
-  return <Outlet />;
+  return (
+    <ConfigProvider
+      locale={language === "bn" ? bnBD : enUS}
+      theme={{
+        algorithm: dark ? theme.darkAlgorithm : theme.defaultAlgorithm,
+        token: {
+          colorPrimary: "#4f46e5",
+          colorInfo: "#4f46e5",
+          colorBgLayout: dark ? "#0b1220" : "#f8fafc",
+          colorBgContainer: dark ? "#111827" : "#ffffff",
+          colorText: dark ? "#f8fafc" : "#0f172a",
+          colorTextSecondary: dark ? "#a3b2c7" : "#64748b",
+          colorBorder: dark ? "#334155" : "#e2e8f0",
+          borderRadius: 8,
+          controlHeight: 36,
+          fontFamily: "Inter, system-ui, sans-serif",
+        },
+        components: {
+          Button: { controlHeight: 36, paddingInline: 12 },
+          Input: { controlHeight: 36 },
+          InputNumber: { controlHeight: 36 },
+          Select: { controlHeight: 36 },
+          DatePicker: { controlHeight: 36 },
+          Card: {
+            bodyPadding: 16,
+            bodyPaddingSM: 12,
+            headerHeight: 40,
+            headerPadding: 12,
+            headerPaddingSM: 12,
+          },
+        },
+      }}>
+      <Outlet />
+    </ConfigProvider>
+  );
 }

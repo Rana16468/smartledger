@@ -1,4 +1,5 @@
 import React, { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Alert,
   Button,
@@ -33,12 +34,6 @@ interface Props {
   onClose: () => void;
 }
 
-const TYPE_OPTIONS = [
-  { value: "PURCHASE", label: "Purchase" },
-  { value: "PAYMENT", label: "Payment" },
-  { value: "RETURN", label: "Return" },
-];
-
 // ⚠️ তোমার Prisma enum এ যে method গুলো আছে সেগুলো এখানে রেখো
 const METHOD_OPTIONS = [
   { value: "CASH", label: "Cash" },
@@ -56,7 +51,17 @@ export const getErrorMessage = (err: any, fallback: string): string =>
   fallback;
 
 const EditTransactionModal = ({ open, transactionId, onClose }: Props) => {
+  const { t } = useTranslation();
   const [form] = Form.useForm<IFormValues>();
+  const typeOptions = [
+    { value: "PURCHASE", label: t("Purchase") },
+    { value: "PAYMENT", label: t("Payment") },
+    { value: "RETURN", label: t("Return") },
+  ];
+  const methodOptions = METHOD_OPTIONS.map((option) => ({
+    ...option,
+    label: t(option.label),
+  }));
 
   // মডাল খোলার পরই ডাটা আনবে (id না থাকলে skip)
   const {
@@ -105,11 +110,11 @@ const EditTransactionModal = ({ open, transactionId, onClose }: Props) => {
 
     try {
       await updateTransaction({ id: transactionId, data: payload }).unwrap();
-      message.success("Transaction updated");
+      message.success(t("Transaction updated"));
       handleClose();
     } catch (err) {
       message.error(
-        getErrorMessage(err, "Could not update the transaction. Try again."),
+        getErrorMessage(err, t("Could not update the transaction. Try again.")),
       );
     }
   };
@@ -118,7 +123,7 @@ const EditTransactionModal = ({ open, transactionId, onClose }: Props) => {
 
   return (
     <Modal
-      title="Edit transaction"
+      title={t("Edit transaction")}
       open={open}
       onCancel={handleClose}
       destroyOnClose
@@ -126,7 +131,7 @@ const EditTransactionModal = ({ open, transactionId, onClose }: Props) => {
       width={520}
       footer={[
         <Button key="cancel" onClick={handleClose} disabled={isUpdating}>
-          Cancel
+          {t("Cancel")}
         </Button>,
         <Button
           key="save"
@@ -135,7 +140,7 @@ const EditTransactionModal = ({ open, transactionId, onClose }: Props) => {
           disabled={loading || !!loadError || !transaction}
           onClick={() => form.submit()}
         >
-          Save changes
+          {t("Save changes")}
         </Button>,
       ]}
     >
@@ -143,14 +148,14 @@ const EditTransactionModal = ({ open, transactionId, onClose }: Props) => {
         <Alert
           type="error"
           showIcon
-          message="Could not load this transaction"
+          message={t("Could not load this transaction")}
           description={getErrorMessage(
             loadError,
-            "Check your connection and try again.",
+            t("Check your connection and try again."),
           )}
           action={
             <Button size="small" onClick={() => refetch()}>
-              Retry
+              {t("Retry")}
             </Button>
           }
         />
@@ -165,11 +170,12 @@ const EditTransactionModal = ({ open, transactionId, onClose }: Props) => {
           style={{ marginTop: 16 }}
         >
           <Form.Item
-            label="Date"
+            label={t("Date")}
             name="date"
-            rules={[{ required: true, message: "Select a date" }]}
+            rules={[{ required: true, message: t("Select a date") }]}
           >
             <DatePicker
+              size="middle"
               showTime
               format="DD MMM YYYY, hh:mm A"
               style={{ width: "100%" }}
@@ -177,26 +183,27 @@ const EditTransactionModal = ({ open, transactionId, onClose }: Props) => {
           </Form.Item>
 
           <Form.Item
-            label="Type"
+            label={t("Type")}
             name="type"
-            rules={[{ required: true, message: "Select a type" }]}
+            rules={[{ required: true, message: t("Select a type") }]}
           >
-            <Select options={TYPE_OPTIONS} />
+            <Select size="middle" options={typeOptions} />
           </Form.Item>
 
           <Form.Item
-            label="Amount"
+            label={t("Amount")}
             name="amount"
             rules={[
-              { required: true, message: "Enter an amount" },
+              { required: true, message: t("Enter an amount") },
               {
                 type: "number",
                 min: 0.01,
-                message: "Amount must be greater than 0",
+                message: t("Amount must be greater than 0"),
               },
             ]}
           >
             <InputNumber
+              size="middle"
               prefix="৳"
               min={0}
               precision={2}
@@ -205,19 +212,20 @@ const EditTransactionModal = ({ open, transactionId, onClose }: Props) => {
           </Form.Item>
 
           <Form.Item
-            label="Payment method"
+            label={t("Payment method")}
             name="paymentMethod"
-            rules={[{ required: true, message: "Select a payment method" }]}
+            rules={[{ required: true, message: t("Select a payment method") }]}
           >
-            <Select options={METHOD_OPTIONS} />
+            <Select size="middle" options={methodOptions} />
           </Form.Item>
 
-          <Form.Item label="Note" name="note">
+          <Form.Item label={t("Note")} name="note">
             <Input.TextArea
+              size="middle"
               rows={4}
               maxLength={500}
               showCount
-              placeholder="Add a note"
+              placeholder={t("Add a note")}
             />
           </Form.Item>
         </Form>

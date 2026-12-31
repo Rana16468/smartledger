@@ -11,6 +11,7 @@ import {
 import dayjs, { Dayjs } from "dayjs";
 import { useNavigate } from "react-router-dom";
 import { useRecordedTransactionMutation } from "../../../redux/features/transactionApi";
+import { useTranslation } from "react-i18next";
 
 interface Props {
   open: boolean;
@@ -42,9 +43,18 @@ const METHOD_OPTIONS = [
 ];
 
 const PaymentModal = ({ open, supplierId, supplierName, onClose }: Props) => {
+  const { t } = useTranslation();
   const [form] = Form.useForm<FormValues>();
   const navigate = useNavigate();
   const [recordedTransaction, { isLoading }] = useRecordedTransactionMutation();
+  const typeOptions = TYPE_OPTIONS.map((option) => ({
+    ...option,
+    label: t(option.label),
+  }));
+  const methodOptions = METHOD_OPTIONS.map((option) => ({
+    ...option,
+    label: t(option.label),
+  }));
 
   const handleCancel = () => {
     form.resetFields();
@@ -68,31 +78,31 @@ const PaymentModal = ({ open, supplierId, supplierName, onClose }: Props) => {
 
     try {
       await recordedTransaction(payload).unwrap();
-      message.success("Payment recorded successfully");
+      message.success(t("Payment recorded successfully"));
       form.resetFields();
       onClose();
       navigate("/m/expenses");
     } catch (err: any) {
-      message.error(err?.data?.message || "Failed to record payment");
+      message.error(err?.data?.message || t("Failed to record payment"));
     }
   };
 
   return (
     <Modal
-      title={supplierName ? `Payment — ${supplierName}` : "Payment"}
+      title={supplierName ? `${t("Payment")} — ${supplierName}` : t("Payment")}
       open={open}
       onCancel={handleCancel}
       maskClosable={false}
       footer={[
         <Button key="cancel" onClick={handleCancel}>
-          Cancel
+          {t("Cancel")}
         </Button>,
         <Button
           key="save"
           type="primary"
           loading={isLoading}
           onClick={() => form.submit()}>
-          Submit payment
+          {t("Submit payment")}
         </Button>,
       ]}>
       <Form
@@ -104,38 +114,38 @@ const PaymentModal = ({ open, supplierId, supplierName, onClose }: Props) => {
 
         <div className="grid grid-cols-2 gap-4">
           <Form.Item
-            label="Date"
+            label={t("Date")}
             name="date"
-            rules={[{ required: true, message: "Date is required" }]}>
+            rules={[{ required: true, message: t("Date is required") }]}>
             <DatePicker style={{ width: "100%" }} />
           </Form.Item>
 
           <Form.Item
-            label="Type"
+            label={t("Type")}
             name="type"
-            rules={[{ required: true, message: "Type is required" }]}>
-            <Select options={TYPE_OPTIONS} />
+            rules={[{ required: true, message: t("Type is required") }]}>
+            <Select options={typeOptions} />
           </Form.Item>
         </div>
 
         <div className="grid grid-cols-2 gap-4">
           <Form.Item
-            label="Amount"
+            label={t("Amount")}
             name="amount"
-            rules={[{ required: true, message: "Amount is required" }]}>
+            rules={[{ required: true, message: t("Amount is required") }]}>
             <InputNumber min={0.01} precision={2} style={{ width: "100%" }} />
           </Form.Item>
 
           <Form.Item
-            label="Payment method"
+            label={t("Payment method")}
             name="paymentMethod"
-            rules={[{ required: true, message: "Payment method is required" }]}>
-            <Select placeholder="Select method" options={METHOD_OPTIONS} />
+            rules={[{ required: true, message: t("Payment method is required") }]}>
+            <Select placeholder={t("Select method")} options={methodOptions} />
           </Form.Item>
         </div>
 
-        <Form.Item label="Note (optional)" name="note">
-          <Input.TextArea rows={3} placeholder="Write a note..." />
+        <Form.Item label={t("Note (optional)")} name="note">
+          <Input.TextArea rows={3} placeholder={t("Write a note...")} />
         </Form.Item>
       </Form>
     </Modal>

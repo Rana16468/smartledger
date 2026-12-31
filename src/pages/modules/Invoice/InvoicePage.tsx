@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Table,
   Input,
@@ -123,6 +124,7 @@ interface ICardProps {
 
 const InvoiceCard = ({ invoice, onPrint, onEdit, onDelete }: ICardProps) => {
   const { token } = theme.useToken();
+  const { t } = useTranslation();
 
   const cell = (label: string, value: React.ReactNode, strong = false) => (
     <div style={{ minWidth: 0 }}>
@@ -156,7 +158,7 @@ const InvoiceCard = ({ invoice, onPrint, onEdit, onDelete }: ICardProps) => {
         }}>
         <div style={{ minWidth: 0 }}>
           <div style={{ fontWeight: 600, fontSize: 15, wordBreak: "break-word" }}>
-            {invoice.customerName || "Walk-in customer"}
+            {invoice.customerName || t("Walk-in customer")}
           </div>
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
             {invoiceNo(invoice.id)}
@@ -187,9 +189,9 @@ const InvoiceCard = ({ invoice, onPrint, onEdit, onDelete }: ICardProps) => {
           borderRadius: token.borderRadius,
           background: token.colorFillAlter,
         }}>
-        {cell("Date", dayjs(invoice.date).format("DD MMM YY"))}
-        {cell("Qty", invoice.quentity)}
-        {cell("Amount", money(invoice.amount), true)}
+        {cell(t("Date"), dayjs(invoice.date).format("DD MMM YY"))}
+        {cell(t("Qty"), invoice.quentity)}
+        {cell(t("Amount"), money(invoice.amount), true)}
       </div>
 
       {(invoice.phone || Number(invoice.remainingBalnace ?? 0) > 0) && (
@@ -210,7 +212,7 @@ const InvoiceCard = ({ invoice, onPrint, onEdit, onDelete }: ICardProps) => {
             <span />
           )}
           {Number(invoice.remainingBalnace ?? 0) > 0 && (
-            <span>Remaining: {money(invoice.remainingBalnace)}</span>
+            <span>{t("Remaining: {{amount}}", { amount: money(invoice.remainingBalnace) })}</span>
           )}
         </div>
       )}
@@ -228,20 +230,20 @@ const InvoiceCard = ({ invoice, onPrint, onEdit, onDelete }: ICardProps) => {
           size="small"
           icon={<EditOutlined />}
           onClick={() => onEdit(invoice)}>
-          Edit
+          {t("Edit")}
         </Button>
         <Button
           danger
           size="small"
           icon={<DeleteOutlined />}
           onClick={() => onDelete(invoice)}>
-          Delete
+          {t("Delete")}
         </Button>
         <Button
           size="small"
           icon={<PrinterOutlined />}
           onClick={() => onPrint(invoice)}>
-          Print
+          {t("Print")}
         </Button>
       </div>
     </div>
@@ -249,6 +251,7 @@ const InvoiceCard = ({ invoice, onPrint, onEdit, onDelete }: ICardProps) => {
 };
 
 const InvoicePage = () => {
+  const { t } = useTranslation();
   // ---------- filter states ----------
   const [searchInput, setSearchInput] = useState<string>("");
   const [searchTerm, setSearchTerm] = useState<string>("");
@@ -305,7 +308,7 @@ const InvoicePage = () => {
       ? start.isSame(end, "day")
         ? start.format("DD MMM YYYY")
         : `${start.format("DD MMM YYYY")} – ${end.format("DD MMM YYYY")}`
-      : "All dates";
+      : t("All dates");
 
   const activeFilters = (status ? 1 : 0) + (dateRange?.[0] ? 1 : 0);
 
@@ -330,13 +333,13 @@ const InvoicePage = () => {
     if (!deleteTarget) return;
     try {
       await deleteInvoice(deleteTarget.id).unwrap();
-      message.success("Invoice deleted");
+      message.success(t("Invoice deleted"));
       setDeleteTarget(null);
       // শেষ পেজের একমাত্র ইনভয়েস মুছলে আগের পেজে চলে যাবে
       if (allInvoices.length === 1 && page > 1) setPage((p) => p - 1);
     } catch (err) {
       const apiError = err as { data?: { message?: string } };
-      message.error(apiError?.data?.message || "Failed to delete invoice");
+      message.error(apiError?.data?.message || t("Failed to delete invoice"));
     }
   };
 
@@ -344,28 +347,28 @@ const InvoicePage = () => {
   const columns: TableColumnsType<Invoice> = useMemo(
     () => [
       {
-        title: "Customer",
+        title: t("Customer"),
         dataIndex: "customerName",
         key: "customerName",
         width: 140,
         ellipsis: true,
       },
       {
-        title: "Product",
+        title: t("Product"),
         dataIndex: "productName",
         key: "productName",
         width: 180,
         ellipsis: true,
       },
       {
-        title: "Qty",
+        title: t("Qty"),
         dataIndex: "quentity",
         key: "quentity",
         align: "center",
         width: 60,
       },
       {
-        title: "Amount",
+        title: t("Amount"),
         dataIndex: "amount",
         key: "amount",
         align: "right",
@@ -373,7 +376,7 @@ const InvoicePage = () => {
         render: (v?: number | null) => money(v),
       },
       {
-        title: "Remaining",
+        title: t("Remaining"),
         dataIndex: "remainingBalnace",
         key: "remainingBalnace",
         align: "right",
@@ -381,21 +384,21 @@ const InvoicePage = () => {
         render: (v?: number | null) => money(v),
       },
       {
-        title: "Phone",
+        title: t("Phone"),
         dataIndex: "phone",
         key: "phone",
         width: 125,
         ellipsis: true,
       },
       {
-        title: "Date",
+        title: t("Date"),
         dataIndex: "date",
         key: "date",
         width: 110,
         render: (v: string) => dayjs(v).format("DD MMM YYYY"),
       },
       {
-        title: "Status",
+        title: t("Status"),
         dataIndex: "status",
         key: "status",
         width: 100,
@@ -406,7 +409,7 @@ const InvoicePage = () => {
         ),
       },
       {
-        title: "Action",
+        title: t("Action"),
         key: "action",
         width: 250,
         fixed: "right", // ডান কর্নারে স্ট্যাটিক থাকবে, স্ক্রল করলেও নড়বে না
@@ -419,29 +422,29 @@ const InvoicePage = () => {
               size="small"
               icon={<EditOutlined />}
               onClick={() => handleEdit(record)}
-              aria-label="Edit">
-              Edit
+              aria-label={t("Edit")}>
+              {t("Edit")}
             </Button>
             <Button
               danger
               size="small"
               icon={<DeleteOutlined />}
               onClick={() => handleDelete(record)}
-              aria-label="Delete">
-              Delete
+              aria-label={t("Delete")}>
+              {t("Delete")}
             </Button>
             <Button
               size="small"
               icon={<PrinterOutlined />}
               onClick={() => handlePrint(record)}
-              aria-label="Print invoice">
-              Print
+              aria-label={t("Print invoice")}>
+              {t("Print")}
             </Button>
           </Space>
         ),
       },
     ],
-    [],
+    [t],
   );
 
   if (error) {
@@ -467,7 +470,7 @@ const InvoicePage = () => {
 
   const statusFilter = (
     <Select<InvoiceStatus>
-      placeholder="Status"
+      placeholder={t("Status")}
       allowClear
       value={status}
       onChange={(v) => {
@@ -476,9 +479,9 @@ const InvoicePage = () => {
       }}
       style={{ width: isMobile ? "100%" : 150 }}
       options={[
-        { value: "PAID", label: "Paid" },
-        { value: "UNPAID", label: "Unpaid" },
-        { value: "REMAINING", label: "Remaining" },
+        { value: "PAID", label: t("Paid") },
+        { value: "UNPAID", label: t("Unpaid") },
+        { value: "REMAINING", label: t("Remaining") },
       ]}
     />
   );
@@ -498,7 +501,7 @@ const InvoicePage = () => {
       <Typography.Text
         type="secondary"
         style={{ fontSize: 12, lineHeight: 1.3 }}>
-        Total income · {incomeRangeLabel}
+        {t("Total income")} · {incomeRangeLabel}
       </Typography.Text>
       <span
         style={{
@@ -598,7 +601,7 @@ const InvoicePage = () => {
           }}>
           <div style={{ display: "flex", gap: 8 }}>
             <Input.Search
-              placeholder="Search..."
+              placeholder={t("Search...")}
               allowClear
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
@@ -613,7 +616,7 @@ const InvoicePage = () => {
                 icon={<FilterOutlined />}
                 type={showFilters ? "primary" : "default"}
                 onClick={() => setShowFilters((s) => !s)}
-                aria-label="Filters"
+                aria-label={t("Filters")}
               />
             </Badge>
           </div>
@@ -624,7 +627,7 @@ const InvoicePage = () => {
               <div style={{ display: "flex", gap: 8 }}>
                 <div style={{ flex: 1 }}>{statusFilter}</div>
                 <Button icon={<ReloadOutlined />} onClick={handleReset}>
-                  Reset
+                  {t("Reset")}
                 </Button>
               </div>
             </>
@@ -635,7 +638,7 @@ const InvoicePage = () => {
             block
             icon={<PlusOutlined />}
             onClick={() => setIsAddOpen(true)}>
-            Add invoice
+            {t("Add invoice")}
           </Button>
 
           {incomeBox}
@@ -650,7 +653,7 @@ const InvoicePage = () => {
             marginBottom: 16,
           }}>
           <Input.Search
-            placeholder="Search..."
+            placeholder={t("Search...")}
             allowClear
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
@@ -665,14 +668,14 @@ const InvoicePage = () => {
           {statusFilter}
 
           <Button icon={<ReloadOutlined />} onClick={handleReset}>
-            Reset
+            {t("Reset")}
           </Button>
 
           <Button
             type="primary"
             icon={<PlusOutlined />}
             onClick={() => setIsAddOpen(true)}>
-            Add invoice
+            {t("Add invoice")}
           </Button>
 
           {incomeBox}
@@ -686,7 +689,7 @@ const InvoicePage = () => {
             {allInvoices.length === 0 && !isLoading ? (
               <Empty
                 image={Empty.PRESENTED_IMAGE_SIMPLE}
-                description="No invoices found"
+                description={t("No invoices found")}
               />
             ) : (
               allInvoices.map((inv) => (
@@ -716,7 +719,7 @@ const InvoicePage = () => {
               />
               <div style={{ marginTop: 6 }}>
                 <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                  {meta?.total} invoices
+                  {t("{{count}} invoices", { count: meta?.total ?? 0 })}
                 </Typography.Text>
               </div>
             </div>
@@ -736,7 +739,7 @@ const InvoicePage = () => {
             emptyText: (
               <Empty
                 image={Empty.PRESENTED_IMAGE_SIMPLE}
-                description="No invoices found"
+                description={t("No invoices found")}
               />
             ),
           }}
@@ -747,7 +750,7 @@ const InvoicePage = () => {
             showSizeChanger: false, // সবসময় ১০টা
             hideOnSinglePage: false,
             showTotal: (total: number, range: [number, number]) =>
-              `${range[0]}–${range[1]} of ${total}`,
+              t("{{from}}–{{to}} of {{count}}", { from: range[0], to: range[1], count: total }),
             onChange: (p: number) => setPage(p),
           }}
         />
@@ -771,11 +774,11 @@ const InvoicePage = () => {
         title={
           <Space>
             <ExclamationCircleFilled style={{ color: "#faad14" }} />
-            Delete invoice?
+            {t("Delete invoice?")}
           </Space>
         }
-        okText="Yes, delete"
-        cancelText="Cancel"
+        okText={t("Yes, delete")}
+        cancelText={t("Cancel")}
         okButtonProps={{ danger: true }}
         cancelButtonProps={{ disabled: isDeleting }}
         confirmLoading={isDeleting}
@@ -784,19 +787,18 @@ const InvoicePage = () => {
         onOk={handleConfirmDelete}
         onCancel={handleCancelDelete}>
         <p style={{ marginTop: 8 }}>
-          This will permanently delete the invoice. This action cannot be
-          undone.
+          {t("This will permanently delete the invoice. This action cannot be undone.")}
         </p>
         {deleteTarget && (
           <div style={{ display: "grid", gap: 4 }}>
             <div>
-              <b>Invoice:</b> {invoiceNo(deleteTarget.id)}
+              <b>{t("Invoice:")}</b> {invoiceNo(deleteTarget.id)}
             </div>
             <div>
-              <b>Customer:</b> {deleteTarget.customerName || "Walk-in customer"}
+              <b>{t("Customer:")}</b> {deleteTarget.customerName || t("Walk-in customer")}
             </div>
             <div>
-              <b>Amount:</b> {money(deleteTarget.amount)}
+              <b>{t("Amount:")}</b> {money(deleteTarget.amount)}
             </div>
           </div>
         )}

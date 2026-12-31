@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import dayjs, { Dayjs } from "dayjs";
 import {
   Alert,
@@ -243,6 +244,7 @@ const Dot = ({ tone, size = 8 }: { tone: Tone; size?: number }) => {
 };
 
 const Growth = ({ value }: { value: number }) => {
+  const { t } = useTranslation();
   const up = value >= 0;
   return (
     <span
@@ -252,7 +254,7 @@ const Growth = ({ value }: { value: number }) => {
         whiteSpace: "nowrap",
       }}>
       {up ? <ArrowUpOutlined /> : <ArrowDownOutlined />}{" "}
-      {numberFmt.format(Math.abs(value))}% vs previous
+      {numberFmt.format(Math.abs(value))}% {t("vs previous")}
     </span>
   );
 };
@@ -272,6 +274,7 @@ const Panel = ({
   bodyStyle?: React.CSSProperties;
 }) => {
   const { token } = theme.useToken();
+  const { t } = useTranslation();
   return (
     <div
       style={{
@@ -295,7 +298,7 @@ const Panel = ({
             borderBottom: `1px solid ${token.colorBorderSecondary}`,
           }}>
           <Text strong style={{ fontSize: 14 }}>
-            {title}
+            {typeof title === "string" ? t(title) : title}
           </Text>
           {extra}
         </div>
@@ -318,6 +321,7 @@ const InfoRow = ({
   tone?: Tone;
 }) => {
   const { token } = theme.useToken();
+  const { t } = useTranslation();
   return (
     <div
       style={{
@@ -329,7 +333,7 @@ const InfoRow = ({
         borderBottom: `1px dashed ${token.colorBorderSecondary}`,
         fontSize: 13,
       }}>
-      <Text type="secondary">{label}</Text>
+      <Text type="secondary">{t(label)}</Text>
       <span
         style={{
           display: "inline-flex",
@@ -354,6 +358,7 @@ interface KpiProps {
 
 const Kpi = ({ title, value, tone, hint, footer }: KpiProps) => {
   const { token } = theme.useToken();
+  const { t } = useTranslation();
   return (
     <div
       style={{
@@ -376,10 +381,10 @@ const Kpi = ({ title, value, tone, hint, footer }: KpiProps) => {
             overflow: "hidden",
             textOverflow: "ellipsis",
           }}>
-          {title}
+          {t(title)}
         </span>
         {hint && (
-          <AntTooltip title={hint}>
+          <AntTooltip title={hint ? t(hint) : undefined}>
             <InfoCircleOutlined style={{ fontSize: 10, opacity: 0.5 }} />
           </AntTooltip>
         )}
@@ -419,6 +424,7 @@ interface ChartTooltipProps {
 
 const ChartTooltip = ({ active, payload, label, view }: ChartTooltipProps) => {
   const { token } = theme.useToken();
+  const { t } = useTranslation();
   if (!active || !payload?.length) return null;
   const title =
     view === "Daily"
@@ -446,7 +452,7 @@ const ChartTooltip = ({ active, payload, label, view }: ChartTooltipProps) => {
             gap: 16,
             marginTop: 3,
           }}>
-          <span style={{ color: p.color }}>● {p.name}</span>
+          <span style={{ color: p.color }}>● {t(p.name)}</span>
           <Text strong>
             {["revenue", "cost", "profit"].includes(p.dataKey)
               ? money(p.value)
@@ -464,6 +470,7 @@ const ChartTooltip = ({ active, payload, label, view }: ChartTooltipProps) => {
 /* Page                                                                */
 /* ------------------------------------------------------------------ */
 const SpecificProductAnalysis = () => {
+  const { t } = useTranslation();
   const { productId } = useParams();
   const { token } = theme.useToken();
   const tones = useTones();
@@ -568,10 +575,10 @@ const SpecificProductAnalysis = () => {
         }
         pdf.save(`${fileName}.pdf`);
       }
-      message.success("Report downloaded");
+      message.success(t("Report downloaded"));
     } catch (e) {
       console.error(e);
-      message.error("Could not create the report. Please try again.");
+      message.error(t("Could not create the report. Please try again."));
     } finally {
       setExporting(null);
     }
@@ -582,13 +589,13 @@ const SpecificProductAnalysis = () => {
       disabled={!analysis}
       menu={{
         items: [
-          { key: "pdf", icon: <FilePdfOutlined />, label: "Download as PDF" },
-          { key: "png", icon: <FileImageOutlined />, label: "Download as PNG" },
+          { key: "pdf", icon: <FilePdfOutlined />, label: t("Download as PDF") },
+          { key: "png", icon: <FileImageOutlined />, label: t("Download as PNG") },
         ],
         onClick: ({ key }) => downloadReport(key as "png" | "pdf"),
       }}>
       <Button type="primary" icon={<DownloadOutlined />} loading={!!exporting}>
-        {exporting ? "Preparing…" : "Download"}
+        {exporting ? t("Preparing…") : t("Download")}
       </Button>
     </Dropdown>
   );
@@ -609,10 +616,10 @@ const SpecificProductAnalysis = () => {
       <div style={{ minWidth: 0 }}>
         <Space align="center" size={10} wrap>
           <Typography.Title level={isMobile ? 4 : 3} style={{ margin: 0 }}>
-            {analysis?.product.name ?? "Product analysis"}
+            {analysis?.product.name ?? t("Product analysis")}
           </Typography.Title>
           {status && analysis && (
-            <AntTooltip title={status.hint}>
+            <AntTooltip title={t(status.hint)}>
               <span
                 style={{
                   display: "inline-flex",
@@ -624,7 +631,7 @@ const SpecificProductAnalysis = () => {
                   fontSize: 12.5,
                   fontWeight: 500,
                 }}>
-                <Dot tone={status.tone} /> {status.label}
+                <Dot tone={status.tone} /> {t(status.label)}
               </span>
             </AntTooltip>
           )}
@@ -632,12 +639,14 @@ const SpecificProductAnalysis = () => {
         <div>
           <Text type="secondary" style={{ fontSize: 13 }}>
             {analysis
-              ? `${fmtDate(analysis.range.startDate)} to ${fmtDate(analysis.range.endDate)} · ${
-                  analysis.range.totalDays
-                } days · Buying price ${money(analysis.product.buyingPrice)} · Added ${fmtDate(
-                  analysis.product.createdAt,
-                )}`
-              : `Product ID: ${productId}`}
+              ? t("{{start}} to {{end}} · {{days}} days · Buying price {{price}} · Added {{added}}", {
+                  start: fmtDate(analysis.range.startDate),
+                  end: fmtDate(analysis.range.endDate),
+                  days: analysis.range.totalDays,
+                  price: money(analysis.product.buyingPrice),
+                  added: fmtDate(analysis.product.createdAt),
+                })
+              : t("Product ID: {{id}}", { id: productId })}
           </Text>
         </div>
       </div>
@@ -659,25 +668,25 @@ const SpecificProductAnalysis = () => {
           style={{ width: isMobile ? "100%" : undefined }}
           presets={[
             {
-              label: "Last 7 days",
+              label: t("Last 7 days"),
               value: [dayjs().subtract(6, "day"), dayjs()],
             },
             {
-              label: "Last 30 days",
+              label: t("Last 30 days"),
               value: [dayjs().subtract(29, "day"), dayjs()],
             },
             {
-              label: "Last 90 days",
+              label: t("Last 90 days"),
               value: [dayjs().subtract(89, "day"), dayjs()],
             },
-            { label: "This month", value: [dayjs().startOf("month"), dayjs()] },
-            { label: "This year", value: [dayjs().startOf("year"), dayjs()] },
+            { label: t("This month"), value: [dayjs().startOf("month"), dayjs()] },
+            { label: t("This year"), value: [dayjs().startOf("year"), dayjs()] },
           ]}
         />
         {downloadButton}
         {!isMobile && (
           <Text type="secondary" style={{ fontSize: 12 }}>
-            {isFetching ? "Updating…" : ""}
+            {isFetching ? t("Updating…") : ""}
           </Text>
         )}
       </div>
@@ -798,14 +807,14 @@ const SpecificProductAnalysis = () => {
           <>
             <Bar
               dataKey="revenue"
-              name="Revenue"
+              name={t("Revenue")}
               fill={token.colorText}
               radius={[3, 3, 0, 0]}
               maxBarSize={28}
             />
             <Bar
               dataKey="cost"
-              name="Cost"
+              name={t("Cost")}
               fill={token.colorTextQuaternary}
               radius={[3, 3, 0, 0]}
               maxBarSize={28}
@@ -813,7 +822,7 @@ const SpecificProductAnalysis = () => {
             <Line
               type="monotone"
               dataKey="profit"
-              name="Profit"
+              name={t("Profit")}
               stroke={tones.green}
               strokeWidth={2.5}
               dot={showDots ? { r: 3 } : false}
@@ -824,7 +833,7 @@ const SpecificProductAnalysis = () => {
           <>
             <Bar
               dataKey="units"
-              name="Units"
+              name={t("Units")}
               fill={token.colorText}
               radius={[3, 3, 0, 0]}
               maxBarSize={28}
@@ -832,7 +841,7 @@ const SpecificProductAnalysis = () => {
             <Line
               type="monotone"
               dataKey="orders"
-              name="Orders"
+              name={t("Orders")}
               stroke={tones.blue}
               strokeWidth={2.5}
               dot={showDots ? { r: 3 } : false}
@@ -845,7 +854,7 @@ const SpecificProductAnalysis = () => {
             <Line
               type="monotone"
               dataKey="margin"
-              name="Margin"
+              name={t("Margin")}
               stroke={tones.blue}
               strokeWidth={2.5}
               dot={showDots ? { r: 3 } : false}
@@ -892,7 +901,7 @@ const SpecificProductAnalysis = () => {
       {rowsDesc.length === 0 ? (
         <Empty
           image={Empty.PRESENTED_IMAGE_SIMPLE}
-          description="No data for this view"
+          description={t("No data for this view")}
         />
       ) : (
         <table
@@ -906,17 +915,17 @@ const SpecificProductAnalysis = () => {
             <tr>
               <th style={{ ...th, textAlign: "left" }}>
                 {view === "Daily"
-                  ? "Date"
+                    ? t("Date")
                   : view === "Monthly"
-                    ? "Month"
-                    : "Year"}
+                    ? t("Month")
+                    : t("Year")}
               </th>
-              <th style={th}>Orders</th>
-              <th style={th}>Units</th>
-              <th style={th}>Revenue</th>
-              <th style={th}>Cost</th>
-              <th style={th}>Profit</th>
-              <th style={th}>Margin</th>
+                  <th style={th}>{t("Orders")}</th>
+                  <th style={th}>{t("Units")}</th>
+                  <th style={th}>{t("Revenue")}</th>
+                  <th style={th}>{t("Cost")}</th>
+                  <th style={th}>{t("Profit")}</th>
+                  <th style={th}>{t("Margin")}</th>
             </tr>
           </thead>
           <tbody>
@@ -931,7 +940,7 @@ const SpecificProductAnalysis = () => {
                         fontSize: 11,
                         color: tones.blue,
                       }}>
-                      ● latest
+                      ● {t("latest")}
                     </span>
                   )}
                 </td>
@@ -1008,51 +1017,54 @@ const SpecificProductAnalysis = () => {
           gridTemplateColumns: `repeat(${kpiCols}, minmax(0, 1fr))`,
         }}>
         <Kpi
-          title="Revenue"
+          title={t("Revenue")}
           tone="blue"
           value={money(p.revenue)}
-          hint="Total selling amount"
+          hint={t("Total selling amount")}
           footer={<Growth value={p.growthVsPreviousPeriod.revenue} />}
         />
         <Kpi
-          title="Profit"
+          title={t("Profit")}
           tone={profitTone}
           value={money(p.profit)}
-          hint="Revenue minus buying cost"
+          hint={t("Revenue minus buying cost")}
           footer={<Growth value={p.growthVsPreviousPeriod.profit} />}
         />
         <Kpi
-          title="Profit margin"
+          title={t("Profit margin")}
           tone={marginTone(p.profitMargin)}
           value={percent(p.profitMargin)}
           hint="Profit ÷ revenue"
-          footer={`Markup ${percent(p.markup)}`}
+          footer={`${t("Markup")} ${percent(p.markup)}`}
         />
         <Kpi
-          title="Units sold"
+          title={t("Units sold")}
           tone="blue"
           value={num(p.unitsSold)}
-          footer={`${num(p.orders)} orders · ${num(p.avgUnitsPerDay)}/day`}
+          footer={t("{{orders}} orders · {{units}}/day", {
+            orders: num(p.orders),
+            units: num(p.avgUnitsPerDay),
+          })}
         />
         <Kpi
-          title="Cost of goods"
+          title={t("Cost of goods")}
           tone="gray"
           value={money(p.cost)}
-          footer={`Buying ${money(product.buyingPrice)}/unit`}
+          footer={t("Buying {{price}}/unit", { price: money(product.buyingPrice) })}
         />
         <Kpi
-          title="Profit per unit"
+          title={t("Profit per unit")}
           tone={p.profitPerUnit < 0 ? "red" : "green"}
           value={money(p.profitPerUnit)}
         />
         <Kpi
-          title="Avg selling price"
+          title={t("Avg selling price")}
           tone="blue"
           value={money(p.avgSellingPrice)}
           footer={`${money(p.minSellingPrice)} – ${money(p.maxSellingPrice)}`}
         />
         <Kpi
-          title="Selling days"
+          title={t("Selling days")}
           tone={
             sellingRatio >= 0.5
               ? "green"
@@ -1061,7 +1073,7 @@ const SpecificProductAnalysis = () => {
                 : "red"
           }
           value={`${p.activeSellingDays} / ${analysis.range.totalDays}`}
-          footer={`${p.inactiveDays} days without a sale`}
+          footer={t("{{count}} days without a sale", { count: p.inactiveDays })}
         />
       </div>
     </Panel>
@@ -1079,7 +1091,7 @@ const SpecificProductAnalysis = () => {
         width: "100%",
       }}>
       <Panel
-        title="Stock"
+        title={t("Stock")}
         extra={<Dot tone={stockTone} />}
         style={{ flexShrink: 0 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
@@ -1093,24 +1105,24 @@ const SpecificProductAnalysis = () => {
                 <div style={{ fontSize: 17, fontWeight: 700 }}>
                   {percent(v)}
                 </div>
-                <div style={{ fontSize: 11, opacity: 0.65 }}>sold</div>
+                <div style={{ fontSize: 11, opacity: 0.65 }}>{t("sold")}</div>
               </div>
             )}
           />
           <div style={{ flex: 1, minWidth: 0 }}>
             <InfoRow
-              label="In stock"
+              label={t("In stock")}
               value={`${num(stock.remaining)} / ${num(product.purchasedQuantity)}`}
               tone={stock.remaining === 0 ? "red" : undefined}
             />
-            <InfoRow label="Stock value" value={money(stock.stockValue)} />
-            <InfoRow label="Invested" value={money(product.totalInvestment)} />
+            <InfoRow label={t("Stock value")} value={money(stock.stockValue)} />
+            <InfoRow label={t("Invested")} value={money(product.totalInvestment)} />
             <InfoRow
-              label="Lasts about"
+              label={t("Lasts about")}
               value={
                 stock.estimatedDaysLeft === null
-                  ? "No data"
-                  : `${num(stock.estimatedDaysLeft)} days`
+                  ? t("No data")
+                  : t("{{count}} days", { count: num(stock.estimatedDaysLeft) })
               }
             />
           </div>
@@ -1120,25 +1132,25 @@ const SpecificProductAnalysis = () => {
             type="error"
             showIcon
             style={{ marginTop: 8 }}
-            message="Out of stock. Restock to keep selling."
+            message={t("Out of stock. Restock to keep selling.")}
           />
         )}
       </Panel>
 
-      <Panel title="Best days in this period" style={{ flexShrink: 0 }}>
+      <Panel title={t("Best days in this period")} style={{ flexShrink: 0 }}>
         {p.bestSellingDay || p.mostProfitableDay ? (
           <>
             <InfoRow
-              label="Most units"
+              label={t("Most units")}
               tone="blue"
               value={
                 p.bestSellingDay
-                  ? `${num(p.bestSellingDay.units)} units · ${fmtDate(p.bestSellingDay.date)}`
+                  ? t("{{count}} units · {{date}}", { count: num(p.bestSellingDay.units), date: fmtDate(p.bestSellingDay.date) })
                   : "—"
               }
             />
             <InfoRow
-              label="Highest profit"
+              label={t("Highest profit")}
               tone="green"
               value={
                 p.mostProfitableDay
@@ -1150,33 +1162,33 @@ const SpecificProductAnalysis = () => {
         ) : (
           <Empty
             image={Empty.PRESENTED_IMAGE_SIMPLE}
-            description="No sales in this period"
+            description={t("No sales in this period")}
           />
         )}
       </Panel>
 
       <Panel
-        title="Lifetime performance"
+        title={t("Lifetime performance")}
         style={{ flex: fill ? "1 1 auto" : "0 0 auto" }}>
         <InfoRow
-          label="Total revenue"
+          label={t("Total revenue")}
           value={money(life.revenue)}
           tone="blue"
         />
         <InfoRow
-          label="Total profit"
+          label={t("Total profit")}
           value={money(life.profit)}
           tone={life.profit < 0 ? "red" : "green"}
         />
-        <InfoRow label="Overall margin" value={percent(life.profitMargin)} />
+        <InfoRow label={t("Overall margin")} value={percent(life.profitMargin)} />
         <InfoRow
-          label="Units sold / orders"
+          label={t("Units sold / orders")}
           value={`${num(life.unitsSold)} / ${num(life.orders)}`}
         />
-        <InfoRow label="Total cost" value={money(life.cost)} />
-        <InfoRow label="First sale" value={fmtDate(life.firstSaleDate)} />
+        <InfoRow label={t("Total cost")} value={money(life.cost)} />
+        <InfoRow label={t("First sale")} value={fmtDate(life.firstSaleDate)} />
         <InfoRow
-          label="Last sale"
+          label={t("Last sale")}
           value={fmtDate(life.lastSaleDate)}
           tone={
             life.daysSinceLastSale == null
@@ -1189,19 +1201,19 @@ const SpecificProductAnalysis = () => {
           }
         />
         <InfoRow
-          label="Days since last sale"
+          label={t("Days since last sale")}
           value={
             life.daysSinceLastSale == null
               ? "—"
-              : `${life.daysSinceLastSale} days`
+              : t("{{count}} days", { count: life.daysSinceLastSale })
           }
         />
         <InfoRow
-          label="Days with / without sale"
+          label={t("Days with / without sale")}
           value={`${life.activeSellingDays} / ${life.inactiveDays}`}
         />
-        <InfoRow label="Days on sale" value={life.daysSinceCreated} />
-        <InfoRow label="Last updated" value={fmtDate(product.updatedAt)} />
+        <InfoRow label={t("Days on sale")} value={life.daysSinceCreated} />
+        <InfoRow label={t("Last updated")} value={fmtDate(product.updatedAt)} />
       </Panel>
     </div>
   );
@@ -1217,7 +1229,7 @@ const SpecificProductAnalysis = () => {
         minWidth: 0,
       }}>
       <Panel
-        title="Sales trend"
+        title={t("Sales trend")}
         style={{ flex: fill ? "1 1 0" : "0 0 auto" }}
         bodyStyle={{ padding: "8px 8px 4px" }}
         extra={
@@ -1226,34 +1238,42 @@ const SpecificProductAnalysis = () => {
             style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <Segmented<Metric>
               size="small"
-              options={["Sales", "Units", "Margin"]}
+              options={(["Sales", "Units", "Margin"] as const).map((value) => ({
+                label: t(value),
+                value,
+              }))}
               value={metric}
               onChange={setMetric}
             />
             <Segmented<ChartView>
               size="small"
-              options={["Daily", "Monthly", "Yearly"]}
+              options={(["Daily", "Monthly", "Yearly"] as const).map((value) => ({
+                label: t(value),
+                value,
+              }))}
               value={view}
               onChange={setView}
             />
           </div>
         }>
         {rowsAsc.length === 0 ? (
-          <Empty description="No data for this view" />
+          <Empty description={t("No data for this view")} />
         ) : (
           <div style={{ width: "100%", height: chartH }}>{chart}</div>
         )}
       </Panel>
 
       <Panel
-        title={`${view} breakdown (newest first)`}
+        title={t("{{view}} breakdown (newest first)", { view: t(view) })}
         style={{ flex: fill ? "1 1 0" : "0 0 auto" }}
         bodyStyle={{ padding: 0, overflow: "hidden" }}
         extra={
           truncated ? (
             <Text type="secondary" style={{ fontSize: 12 }}>
-              <Dot tone="yellow" size={7} /> Showing latest {rowsDesc.length} of{" "}
-              {info?.total}
+              <Dot tone="yellow" size={7} /> {t("Showing latest {{shown}} of {{total}}", {
+                shown: rowsDesc.length,
+                total: info?.total,
+              })}
             </Text>
           ) : undefined
         }>
@@ -1271,13 +1291,14 @@ const SpecificProductAnalysis = () => {
           type="info"
           showIcon
           style={{ flexShrink: 0 }}
-          message="No sales in the selected dates"
+          message={t("No sales in the selected dates")}
           description={
             life.firstSaleDate
-              ? `This product sold between ${fmtDate(life.firstSaleDate)} and ${fmtDate(
-                  life.lastSaleDate,
-                )}. Choose a range that includes those dates to see period figures.`
-              : "This product has not been sold yet."
+              ? t("This product sold between {{start}} and {{end}}. Choose a range that includes those dates to see period figures.", {
+                  start: fmtDate(life.firstSaleDate),
+                  end: fmtDate(life.lastSaleDate),
+                })
+              : t("This product has not been sold yet.")
           }
         />
       )}

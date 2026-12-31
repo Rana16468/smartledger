@@ -1,4 +1,5 @@
 import React, { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { DatePicker, Form, Input, InputNumber, Modal, Select, Spin, message } from "antd";
 import dayjs, { Dayjs } from "dayjs";
 
@@ -41,10 +42,13 @@ const categoryLabel = (c: string) =>
     .map((w) => w.charAt(0) + w.slice(1).toLowerCase())
     .join(" ");
 
-const categoryOptions = CATEGORIES.map((c) => ({ value: c, label: categoryLabel(c) }));
-
 const EditExpenseModal = ({ open, expenseId, onClose }: TProps) => {
+  const { t } = useTranslation();
   const [form] = Form.useForm<TFormValues>();
+  const categoryOptions = CATEGORIES.map((c) => ({
+    value: c,
+    label: t(categoryLabel(c)),
+  }));
 
   // fetch the single expense only while the modal is open
   const { currentData, isFetching, error } = useGetSpecificExpensesQuery(expenseId, {
@@ -88,10 +92,10 @@ const EditExpenseModal = ({ open, expenseId, onClose }: TProps) => {
 
     try {
       await updateExpenses({ id: expenseId, data: payload }).unwrap();
-      message.success("Expense updated successfully");
+      message.success(t("Expense updated successfully"));
       handleClose();
     } catch (err: any) {
-      message.error(err?.data?.message || "Failed to update expense");
+      message.error(err?.data?.message || t("Failed to update expense"));
     }
   };
 
@@ -102,7 +106,7 @@ const EditExpenseModal = ({ open, expenseId, onClose }: TProps) => {
     if (isFetching || !expense) {
       return (
         <div style={{ display: "flex", justifyContent: "center", padding: 40 }}>
-          <Spin />
+          <Spin size="small" />
         </div>
       );
     }
@@ -113,32 +117,32 @@ const EditExpenseModal = ({ open, expenseId, onClose }: TProps) => {
         layout="vertical"
         onFinish={handleSubmit}
       >
-        <Form.Item name="expenseName" label="Expense Name (optional)">
-          <Input placeholder="e.g. Production Machine Servicing" />
+        <Form.Item name="expenseName" label={t("Expense Name (optional)")}>
+          <Input size="middle" placeholder={t("e.g. Production Machine Servicing")} />
         </Form.Item>
 
         <Form.Item
           name="amount"
-          label="Amount"
-          rules={[{ required: true, message: "Please enter the amount" }]}
+          label={t("Amount")}
+          rules={[{ required: true, message: t("Please enter the amount") }]}
         >
-          <InputNumber min={0} style={{ width: "100%" }} />
+          <InputNumber size="middle" min={0} style={{ width: "100%" }} />
         </Form.Item>
 
         <Form.Item
           name="category"
-          label="Category"
-          rules={[{ required: true, message: "Please select a category" }]}
+          label={t("Category")}
+          rules={[{ required: true, message: t("Please select a category") }]}
         >
-          <Select options={categoryOptions} placeholder="Select category" />
+          <Select size="middle" options={categoryOptions} placeholder={t("Select category")} />
         </Form.Item>
 
         <Form.Item
           name="date"
-          label="Date"
-          rules={[{ required: true, message: "Please select the date" }]}
+          label={t("Date")}
+          rules={[{ required: true, message: t("Please select the date") }]}
         >
-          <DatePicker showTime style={{ width: "100%" }} />
+          <DatePicker size="middle" showTime style={{ width: "100%" }} />
         </Form.Item>
       </Form>
     );
@@ -146,11 +150,11 @@ const EditExpenseModal = ({ open, expenseId, onClose }: TProps) => {
 
   return (
     <Modal
-      title="Edit Expense"
+      title={t("Edit Expense")}
       open={open}
       onCancel={handleClose}
       onOk={() => form.submit()}
-      okText="Save Changes"
+      okText={t("Save Changes")}
       okButtonProps={{ disabled: !!error || isFetching || !expense }}
       confirmLoading={isUpdating}
       destroyOnClose

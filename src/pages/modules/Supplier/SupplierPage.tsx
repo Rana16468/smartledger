@@ -28,6 +28,7 @@ import PaymentModal from "./PaymentModal";
 import { getApiErrorMessage } from "./getApiErrorMessage";
 import { useAppDispatch } from "../../../redux/hooks";
 import { setSupplierId } from "../../../redux/slices/productSlice";
+import { useTranslation } from "react-i18next";
 
 interface ISupplierAccount {
   totalPurchase: number;
@@ -159,17 +160,18 @@ const SummaryStrip = ({
   isMobile: boolean;
 }) => {
   const { token } = theme.useToken();
+  const { t } = useTranslation();
 
   const items = [
-    { label: "Total Purchase", value: summary?.totalPurchase },
+    { label: t("Total purchase"), value: summary?.totalPurchase },
     {
-      label: "Total Paid",
+      label: t("Total paid"),
       value: summary?.totalPaid,
       color: token.colorSuccess,
     },
-    { label: "Total Return", value: summary?.totalReturn },
+    { label: t("Total return"), value: summary?.totalReturn },
     {
-      label: "Total Payable",
+      label: t("Total payable"),
       value: summary?.totalPayable,
       color: token.colorError,
     },
@@ -232,13 +234,14 @@ const SummaryStrip = ({
 };
 
 const PayableTag = ({ account }: { account?: ISupplierAccount }) => {
+  const { t } = useTranslation();
   const payable = account?.payable ?? 0;
   const advance = account?.advance ?? 0;
 
   if (advance > 0) {
     return (
       <Tag color="blue" style={{ marginInlineEnd: 0 }}>
-        Advance {formatMoney(advance)}
+        {t("Advance")} {formatMoney(advance)}
       </Tag>
     );
   }
@@ -251,7 +254,7 @@ const PayableTag = ({ account }: { account?: ISupplierAccount }) => {
   }
   return (
     <Tag color="success" style={{ marginInlineEnd: 0 }}>
-      Settled
+      {t("Settled")}
     </Tag>
   );
 };
@@ -259,6 +262,7 @@ const PayableTag = ({ account }: { account?: ISupplierAccount }) => {
 /* ---------- main content ---------- */
 
 const SupplierContent = ({ solidBg }: { solidBg: string }) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const { token } = theme.useToken();
@@ -360,13 +364,13 @@ const SupplierContent = ({ solidBg }: { solidBg: string }) => {
     setDeletingId(id);
     try {
       await deleteSupplier(id).unwrap();
-      messageApi.success("Supplier deleted successfully");
+      messageApi.success(t("Supplier deleted successfully"));
 
       if (allSuppliers.length === 1 && page > 1) {
         setPage(page - 1);
       }
     } catch (err) {
-      messageApi.error(getApiErrorMessage(err, "Failed to delete supplier."));
+      messageApi.error(getApiErrorMessage(err, t("Failed to delete supplier.")));
     } finally {
       setDeletingId(null);
     }
@@ -390,7 +394,7 @@ const SupplierContent = ({ solidBg }: { solidBg: string }) => {
         block={block}
         disabled={deletingId === record.id}
         onClick={() => handleEdit(record.id)}>
-        Edit
+        {t("Edit")}
       </Button>,
       <Button
         key="products"
@@ -398,7 +402,7 @@ const SupplierContent = ({ solidBg }: { solidBg: string }) => {
         block={block}
         disabled={deletingId === record.id}
         onClick={() => handleProducts(record.id)}>
-        Products
+        {t("Products")}
       </Button>,
       <Button
         key="payment"
@@ -408,13 +412,13 @@ const SupplierContent = ({ solidBg }: { solidBg: string }) => {
         block={block}
         disabled={deletingId === record.id}
         onClick={() => setPaymentSupplier(record)}>
-        Payment
+        {t("Payment")}
       </Button>,
       <Popconfirm
         key="delete"
-        title="Delete this supplier?"
-        description={`"${record.companyName}" will be removed.`}
-        okText="Delete"
+        title={t("Delete this supplier?")}
+        description={t('"{{name}}" will be removed.', { name: record.companyName })}
+        okText={t("Delete")}
         okButtonProps={{ danger: true }}
         onConfirm={() => handleDelete(record.id)}>
         <Button
@@ -422,7 +426,7 @@ const SupplierContent = ({ solidBg }: { solidBg: string }) => {
           danger
           block={block}
           loading={deletingId === record.id}>
-          Delete
+          {t("Delete")}
         </Button>
       </Popconfirm>,
     ];
@@ -463,7 +467,7 @@ const SupplierContent = ({ solidBg }: { solidBg: string }) => {
       render: (_v, _r, index) => (page - 1) * limit + index + 1,
     },
     {
-      title: "Company",
+      title: t("Company"),
       key: "company",
       width: 220,
       fixed: "left",
@@ -487,7 +491,7 @@ const SupplierContent = ({ solidBg }: { solidBg: string }) => {
       ),
     },
     {
-      title: "Phone",
+      title: t("Phone"),
       dataIndex: "phone",
       key: "phone",
       width: 130,
@@ -495,7 +499,7 @@ const SupplierContent = ({ solidBg }: { solidBg: string }) => {
         value ? <a href={`tel:${value}`}>{value}</a> : "—",
     },
     {
-      title: "Address",
+      title: t("Address"),
       dataIndex: "address",
       key: "address",
       width: 180,
@@ -503,21 +507,21 @@ const SupplierContent = ({ solidBg }: { solidBg: string }) => {
       render: (value: string | null) => value || "—",
     },
     {
-      title: "Purchase",
+      title: t("Purchase"),
       key: "totalPurchase",
       width: 120,
       align: "right",
       render: (_v, r) => moneyCell(r.account?.totalPurchase),
     },
     {
-      title: "Paid",
+      title: t("Paid"),
       key: "totalPaid",
       width: 110,
       align: "right",
       render: (_v, r) => moneyCell(r.account?.totalPaid, token.colorSuccess),
     },
     {
-      title: "Return",
+      title: t("Return"),
       key: "totalReturn",
       width: 110,
       align: "right",
@@ -528,21 +532,21 @@ const SupplierContent = ({ solidBg }: { solidBg: string }) => {
         ),
     },
     {
-      title: "Due / Advance",
+      title: t("Due / Advance"),
       key: "payable",
       width: 150,
       align: "right",
       render: (_v, r) => <PayableTag account={r.account} />,
     },
     {
-      title: "Created",
+      title: t("Created"),
       dataIndex: "createdAt",
       key: "createdAt",
       width: 100,
       render: (value: string) => new Date(value).toLocaleDateString("en-GB"),
     },
     {
-      title: "Actions",
+      title: t("Actions"),
       key: "actions",
       width: 290,
       fixed: "right",
@@ -580,7 +584,7 @@ const SupplierContent = ({ solidBg }: { solidBg: string }) => {
       );
     }
     if (allSuppliers.length === 0) {
-      return <Empty description="No suppliers found" />;
+      return <Empty description={t("No suppliers found")} />;
     }
 
     return (
@@ -651,14 +655,14 @@ const SupplierContent = ({ solidBg }: { solidBg: string }) => {
                 borderBottom: `1px dashed ${token.colorBorderSecondary}`,
                 fontSize: 13,
               }}>
-              {stat("Purchase", formatMoney(record.account?.totalPurchase))}
+              {stat(t("Purchase"), formatMoney(record.account?.totalPurchase))}
               {stat(
-                "Paid",
+                t("Paid"),
                 <span style={{ color: token.colorSuccess }}>
                   {formatMoney(record.account?.totalPaid)}
                 </span>,
               )}
-              {stat("Return", formatMoney(record.account?.totalReturn))}
+              {stat(t("Return"), formatMoney(record.account?.totalReturn))}
             </div>
 
             {renderActions(record, true)}
@@ -671,7 +675,7 @@ const SupplierContent = ({ solidBg }: { solidBg: string }) => {
   const searchBox = (
     <Input.Search
       allowClear
-      placeholder="Search by company, name or phone"
+      placeholder={t("Search by company, name or phone")}
       value={searchInput}
       onChange={(e) => setSearchInput(e.target.value)}
       onSearch={(value) => {
@@ -749,11 +753,11 @@ const SupplierContent = ({ solidBg }: { solidBg: string }) => {
             }}>
             {searchBox}
             <Button type="primary" block onClick={() => setIsAddOpen(true)}>
-              + Add Supplier
+              + {t("Add supplier")}
             </Button>
             {isError && (
               <span style={{ color: token.colorError }}>
-                Failed to load suppliers. Please try again.
+                {t("Failed to load suppliers. Please try again.")}
               </span>
             )}
           </div>
@@ -776,8 +780,11 @@ const SupplierContent = ({ solidBg }: { solidBg: string }) => {
               />
               <div style={{ marginTop: 6 }}>
                 <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                  Page {meta?.page ?? 1} of {totalPage} · {meta?.total ?? 0}{" "}
-                  suppliers
+                  {t("Page {{page}} of {{totalPage}} · {{count}} suppliers", {
+                    page: meta?.page ?? 1,
+                    totalPage,
+                    count: meta?.total ?? 0,
+                  })}
                 </Typography.Text>
               </div>
             </div>
@@ -808,13 +815,13 @@ const SupplierContent = ({ solidBg }: { solidBg: string }) => {
             />
             {searchBox}
             <Button type="primary" onClick={() => setIsAddOpen(true)}>
-              + Add Supplier
+              + {t("Add supplier")}
             </Button>
           </div>
 
           {isError && (
             <p style={{ color: token.colorError, margin: 0, flex: "none" }}>
-              Failed to load suppliers. Please try again.
+              {t("Failed to load suppliers. Please try again.")}
             </p>
           )}
 
@@ -843,7 +850,7 @@ const SupplierContent = ({ solidBg }: { solidBg: string }) => {
                 emptyText: (
                   <Empty
                     image={Empty.PRESENTED_IMAGE_SIMPLE}
-                    description="No suppliers found"
+                    description={t("No suppliers found")}
                   />
                 ),
               }}
@@ -860,8 +867,11 @@ const SupplierContent = ({ solidBg }: { solidBg: string }) => {
               flex: "none",
             }}>
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-              Page {meta?.page ?? 1} of {totalPage} · {meta?.total ?? 0}{" "}
-              suppliers
+              {t("Page {{page}} of {{totalPage}} · {{count}} suppliers", {
+                page: meta?.page ?? 1,
+                totalPage,
+                count: meta?.total ?? 0,
+              })}
             </Typography.Text>
             <Pagination
               size="small"

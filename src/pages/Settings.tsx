@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Avatar,
   Button,
@@ -103,17 +104,16 @@ const FORM_KEYS: ReadonlyArray<keyof FormValues> = [
 const getBusinessTypeLabel = (value?: string): string =>
   BUSINESS_TYPES.find((t) => t.value === value)?.label ?? "Not set";
 
-const formatDate = (iso?: string): string =>
+const formatDate = (iso?: string, locale = "en-GB"): string =>
   iso
-    ? new Date(iso).toLocaleDateString("en-GB", {
+    ? new Date(iso).toLocaleDateString(locale, {
         day: "numeric",
         month: "short",
         year: "numeric",
       })
     : "—";
 
-const getErrorMessage = (err: unknown): string => {
-  const fallback = "Could not save your changes. Please try again.";
+const getErrorMessage = (err: unknown, fallback: string): string => {
   if (typeof err === "object" && err !== null) {
     const e = err as {
       data?: { message?: string };
@@ -170,6 +170,7 @@ const InfoRow: React.FC<InfoRowProps> = ({ icon, label, value }) => {
 /* ---------- Page ---------- */
 
 const Settings: React.FC = () => {
+  const { t, i18n } = useTranslation();
   const { token } = theme.useToken();
   const [form] = Form.useForm<FormValues>();
   const [messageApi, contextHolder] = message.useMessage();
@@ -221,9 +222,9 @@ const Settings: React.FC = () => {
         businessType: values.businessType,
       }).unwrap()) as UpdateResponse | undefined;
 
-      messageApi.success(res?.message ?? "Profile updated successfully");
+      messageApi.success(res?.message ?? t("Profile updated successfully"));
     } catch (err: unknown) {
-      messageApi.error(getErrorMessage(err));
+      messageApi.error(getErrorMessage(err, t("Could not save your changes. Please try again.")));
     }
   };
 
@@ -309,12 +310,12 @@ const Settings: React.FC = () => {
 
               <Space size={[6, 6]} wrap style={{ marginTop: 12 }}>
                 <Tag bordered={false} color={profile.status === "ACTIVE" ? "success" : "default"}>
-                  {profile.status === "ACTIVE" ? "Active" : profile.status}
+                  {profile.status === "ACTIVE" ? t("Active") : profile.status}
                 </Tag>
                 <Tag bordered={false}>{profile.role}</Tag>
                 {profile.isVerify && (
                   <Tag bordered={false} color="processing" icon={<CheckCircleFilled />}>
-                    Verified
+                    {t("Verified")}
                   </Tag>
                 )}
               </Space>
@@ -323,23 +324,26 @@ const Settings: React.FC = () => {
 
               <InfoRow
                 icon={<ShopOutlined />}
-                label="Business"
-                value={profile.businessProfiles?.businessName || "Not set"}
+                label={t("Business")}
+                value={profile.businessProfiles?.businessName || t("Not set")}
               />
               <InfoRow
                 icon={<TagOutlined />}
-                label="Industry"
-                value={getBusinessTypeLabel(profile.businessProfiles?.businessType)}
+                label={t("Industry")}
+                value={t(getBusinessTypeLabel(profile.businessProfiles?.businessType))}
               />
               <InfoRow
                 icon={<PhoneOutlined />}
-                label="Phone"
-                value={profile.phone || "Not set"}
+                label={t("Phone")}
+                value={profile.phone || t("Not set")}
               />
               <InfoRow
                 icon={<CalendarOutlined />}
-                label="Member since"
-                value={formatDate(profile.createdAt)}
+                label={t("Member since")}
+                value={formatDate(
+                  profile.createdAt,
+                  i18n.resolvedLanguage === "bn" ? "bn-BD" : "en-GB",
+                )}
               />
             </div>
           </div>
@@ -348,8 +352,8 @@ const Settings: React.FC = () => {
         {/* Right: editable form */}
         <Col xs={24} lg={16}>
           <Card
-            title="Personal & business information"
-            extra={isDirty ? <Tag color="warning">Unsaved changes</Tag> : null}
+            title={t("Personal & business information")}
+            extra={isDirty ? <Tag color="warning">{t("Unsaved changes")}</Tag> : null}
             styles={{ header: { minHeight: 64 }, body: { padding: 24 } }}>
             <Form<FormValues>
               form={form}
@@ -362,16 +366,16 @@ const Settings: React.FC = () => {
                 <Col xs={24} md={12}>
                   <Form.Item<FormValues>
                     name="name"
-                    label="Full name"
+                    label={t("Full name")}
                     rules={[
-                      { required: true, message: "Please enter your name" },
-                      { min: 2, message: "Name must be at least 2 characters" },
-                      { whitespace: true, message: "Name cannot be blank" },
+                      { required: true, message: t("Please enter your name") },
+                      { min: 2, message: t("Name must be at least 2 characters") },
+                      { whitespace: true, message: t("Name cannot be blank") },
                     ]}>
                     <Input
-                      size="large"
+                      size="middle"
                       prefix={<UserOutlined style={{ color: token.colorTextTertiary }} />}
-                      placeholder="Your full name"
+                      placeholder={t("Your full name")}
                       autoComplete="name"
                     />
                   </Form.Item>
@@ -380,21 +384,21 @@ const Settings: React.FC = () => {
                 <Col xs={24} md={12}>
                   <Form.Item<FormValues>
                     name="phone"
-                    label="Phone number"
+                    label={t("Phone number")}
                     getValueFromEvent={(e: React.ChangeEvent<HTMLInputElement>) =>
                       e.target.value.replace(/\D/g, "").slice(0, 11)
                     }
                     rules={[
-                      { required: true, message: "Please enter your phone number" },
+                      { required: true, message: t("Please enter your phone number") },
                       {
                         pattern: BD_PHONE_REGEX,
-                        message: "Enter a valid 11-digit number, e.g. 01712345678",
+                        message: t("Enter a valid 11-digit number, e.g. 01712345678"),
                       },
                     ]}>
                     <Input
-                      size="large"
+                      size="middle"
                       prefix={<PhoneOutlined style={{ color: token.colorTextTertiary }} />}
-                      placeholder="01XXXXXXXXX"
+                      placeholder={t("01XXXXXXXXX")}
                       inputMode="numeric"
                       autoComplete="tel"
                       maxLength={11}
@@ -405,15 +409,15 @@ const Settings: React.FC = () => {
                 <Col xs={24} md={12}>
                   <Form.Item<FormValues>
                     name="businessName"
-                    label="Business name"
+                    label={t("Business name")}
                     rules={[
-                      { required: true, message: "Please enter your business name" },
-                      { whitespace: true, message: "Business name cannot be blank" },
+                      { required: true, message: t("Please enter your business name") },
+                      { whitespace: true, message: t("Business name cannot be blank") },
                     ]}>
                     <Input
-                      size="large"
+                      size="middle"
                       prefix={<ShopOutlined style={{ color: token.colorTextTertiary }} />}
-                      placeholder="Your business name"
+                      placeholder={t("Your business name")}
                       autoComplete="organization"
                     />
                   </Form.Item>
@@ -422,23 +426,23 @@ const Settings: React.FC = () => {
                 <Col xs={24} md={12}>
                   <Form.Item<FormValues>
                     name="businessType"
-                    label="Business type"
-                    rules={[{ required: true, message: "Please select a business type" }]}>
+                    label={t("Business type")}
+                    rules={[{ required: true, message: t("Please select a business type") }]}>
                     <Select<BusinessType>
-                      size="large"
-                      placeholder="Select a business type"
-                      options={BUSINESS_TYPES.map((t) => ({
-                        value: t.value,
-                        label: t.label,
+                      size="middle"
+                      placeholder={t("Select a business type")}
+                      options={BUSINESS_TYPES.map((businessType) => ({
+                        value: businessType.value,
+                        label: t(businessType.label),
                       }))}
                     />
                   </Form.Item>
                 </Col>
 
                 <Col xs={24}>
-                  <Form.Item label="Email address" extra="Your email is linked to your sign-in and can’t be changed here.">
+                  <Form.Item label={t("Email address")} extra={t("Your email is linked to your sign-in and can’t be changed here.")}>
                     <Input
-                      size="large"
+                      size="middle"
                       value={profile.email}
                       disabled
                       prefix={<MailOutlined style={{ color: token.colorTextTertiary }} />}
@@ -452,20 +456,20 @@ const Settings: React.FC = () => {
               <div style={{ display: "flex", justifyContent: "flex-end" }}>
                 <Space size={12} wrap>
                   <Button
-                    size="large"
+                    size="middle"
                     icon={<UndoOutlined />}
                     onClick={handleReset}
                     disabled={!isDirty || isSaving}>
-                    Discard
+                    {t("Discard")}
                   </Button>
                   <Button
                     type="primary"
-                    size="large"
+                    size="middle"
                     htmlType="submit"
                     icon={<SaveOutlined />}
                     loading={isSaving}
                     disabled={!isDirty}>
-                    Save changes
+                    {t("Save changes")}
                   </Button>
                 </Space>
               </div>

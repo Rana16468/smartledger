@@ -1,5 +1,7 @@
 import React from "react";
 import { Button } from "antd";
+import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
 
 export interface TErrorSource {
   path: string | number;
@@ -47,35 +49,39 @@ function getStatusCode(...values: unknown[]): number | undefined {
   return undefined;
 }
 
-function getStatusMessage(status?: number, kind?: string): string {
+function getStatusMessage(
+  status: number | undefined,
+  kind: string | undefined,
+  t: TFunction,
+): string {
   if (kind === "FETCH_ERROR" || kind === "TIMEOUT_ERROR") {
     return kind === "TIMEOUT_ERROR"
-      ? "The request timed out. Please try again."
-      : "Unable to connect to the server. Check your connection and try again.";
+      ? t("The request timed out. Please try again.")
+      : t("Unable to connect to the server. Check your connection and try again.");
   }
   if (kind === "PARSING_ERROR") {
-    return "The server returned an invalid response. Please try again later.";
+    return t("The server returned an invalid response. Please try again later.");
   }
-  if (status === 401) return "Your session has expired. Please sign in again.";
-  if (status === 403) return "You do not have permission to perform this action.";
-  if (status === 404) return "The requested information could not be found.";
-  if (status === 409) return "This request conflicts with existing information.";
-  if (status === 422) return "Some of the submitted information is invalid.";
-  if (status === 429) return "Too many requests. Please wait a moment and try again.";
+  if (status === 401) return t("Your session has expired. Please sign in again.");
+  if (status === 403) return t("You do not have permission to perform this action.");
+  if (status === 404) return t("The requested information could not be found.");
+  if (status === 409) return t("This request conflicts with existing information.");
+  if (status === 422) return t("Some of the submitted information is invalid.");
+  if (status === 429) return t("Too many requests. Please wait a moment and try again.");
   if (status !== undefined && status >= 500) {
-    return "The server encountered a problem. Please try again later.";
+    return t("The server encountered a problem. Please try again later.");
   }
-  return "An unexpected error occurred. Please try again.";
+  return t("An unexpected error occurred. Please try again.");
 }
 
-function normalizeError(error: unknown): {
+function normalizeError(error: unknown, t: TFunction): {
   message: string;
   statusCode?: number;
   errorSources: TErrorSource[];
 } {
   if (error instanceof Error) {
     return {
-      message: error.message || "An unexpected error occurred. Please try again.",
+      message: error.message || t("An unexpected error occurred. Please try again."),
       errorSources: [],
     };
   }
@@ -112,7 +118,7 @@ function normalizeError(error: unknown): {
     (typeof nestedError?.message === "string" && nestedError.message.trim()) ||
     (typeof outer?.message === "string" && outer.message.trim()) ||
     (typeof outer?.error === "string" && !kind && outer.error.trim()) ||
-    getStatusMessage(statusCode, kind);
+    getStatusMessage(statusCode, kind, t);
 
   return {
     message,
@@ -122,9 +128,10 @@ function normalizeError(error: unknown): {
 }
 
 const ErrorPage: React.FC<ErrorProps> = ({ error, onRetry, retrying = false }) => {
+  const { t } = useTranslation();
   if (error === undefined || error === null) return null;
 
-  const { message, errorSources, statusCode } = normalizeError(error);
+  const { message, errorSources, statusCode } = normalizeError(error, t);
 
   return (
     <div
@@ -160,7 +167,7 @@ const ErrorPage: React.FC<ErrorProps> = ({ error, onRetry, retrying = false }) =
         </div>
         {onRetry && (
           <Button danger onClick={onRetry} loading={retrying}>
-            Try again
+            {t("Try again")}
           </Button>
         )}
       </div>

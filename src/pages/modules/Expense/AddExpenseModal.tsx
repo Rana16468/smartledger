@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslation } from "react-i18next";
 import {
   DatePicker,
   Form,
@@ -45,15 +46,15 @@ const categoryLabel = (c: string) =>
     .map((w) => w.charAt(0) + w.slice(1).toLowerCase())
     .join(" ");
 
-const categoryOptions = CATEGORIES.map((c) => ({
-  value: c,
-  label: categoryLabel(c),
-}));
-
 const AddExpenseModal = ({ open, onClose }: TProps) => {
+  const { t } = useTranslation();
   const [form] = Form.useForm<TFormValues>();
   const [recordedExpenses, { isLoading, error }] =
     useRecordedExpensesMutation();
+  const categoryOptions = CATEGORIES.map((c) => ({
+    value: c,
+    label: t(categoryLabel(c)),
+  }));
 
   const handleClose = () => {
     form.resetFields();
@@ -76,20 +77,20 @@ const AddExpenseModal = ({ open, onClose }: TProps) => {
 
     try {
       await recordedExpenses(payload).unwrap();
-      message.success("Expense added successfully");
+      message.success(t("Expense added successfully"));
       handleClose();
     } catch (err: any) {
-      message.error(err?.data?.message || "Failed to add expense");
+      message.error(err?.data?.message || t("Failed to add expense"));
     }
   };
 
   return (
     <Modal
-      title="Add Expense"
+      title={t("Add Expense")}
       open={open}
       onCancel={handleClose}
       onOk={() => form.submit()}
-      okText="Add Expense"
+      okText={t("Add Expense")}
       confirmLoading={isLoading}
       destroyOnClose>
       <Form
@@ -97,33 +98,34 @@ const AddExpenseModal = ({ open, onClose }: TProps) => {
         layout="vertical"
         onFinish={handleSubmit}
         initialValues={{ date: dayjs() }}>
-        <Form.Item name="expenseName" label="Expense Name (optional)">
-          <Input placeholder="e.g. Production Machine Servicing" />
+        <Form.Item name="expenseName" label={t("Expense Name (optional)")}>
+          <Input size="middle" placeholder={t("e.g. Production Machine Servicing")} />
         </Form.Item>
 
         <Form.Item
           name="amount"
-          label="Amount"
-          rules={[{ required: true, message: "Please enter the amount" }]}>
+          label={t("Amount")}
+          rules={[{ required: true, message: t("Please enter the amount") }]}>
           <InputNumber
+            size="middle"
             min={0}
             style={{ width: "100%" }}
-            placeholder="e.g. 12000"
+            placeholder={t("e.g. 12000")}
           />
         </Form.Item>
 
         <Form.Item
           name="category"
-          label="Category"
-          rules={[{ required: true, message: "Please select a category" }]}>
-          <Select options={categoryOptions} placeholder="Select category" />
+          label={t("Category")}
+          rules={[{ required: true, message: t("Please select a category") }]}>
+          <Select size="middle" options={categoryOptions} placeholder={t("Select category")} />
         </Form.Item>
 
         <Form.Item
           name="date"
-          label="Date"
-          rules={[{ required: true, message: "Please select the date" }]}>
-          <DatePicker showTime style={{ width: "100%" }} />
+          label={t("Date")}
+          rules={[{ required: true, message: t("Please select the date") }]}>
+          <DatePicker size="middle" showTime style={{ width: "100%" }} />
         </Form.Item>
       </Form>
     </Modal>

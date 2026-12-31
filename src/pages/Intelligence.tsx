@@ -42,6 +42,12 @@ import {
 } from "recharts";
 import { useGetWiningProductQuery } from "../redux/features/productApi";
 import ErrorPage from "../components/Error/ErrorPage";
+import { useTranslation } from "react-i18next";
+import i18n from "../i18n";
+import type { TOptions } from "i18next";
+
+const tx = (key: string, options?: TOptions) =>
+  options ? i18n.t(key, options) : i18n.t(key);
 
 /*
   ডাউনলোডের জন্য দুটো প্যাকেজ লাগবে:
@@ -115,9 +121,9 @@ type WinningProductResponse = {
 const C = {
   BLUE: "#1677ff",
   RED: "#ff4d4f",
-  INK: "#141414",
-  MUTED: "#6b6b6b",
-  LINE: "#e4e4e4",
+  INK: "var(--app-text)",
+  MUTED: "var(--app-muted)",
+  LINE: "var(--app-border)",
   ORANGE: "#d46b08",
 };
 
@@ -178,15 +184,7 @@ const HELP = {
   },
   status: {
     title: "অবস্থা",
-    text: (
-      <>
-        <b>ভালো চলছে:</b> এই সময়ে বিক্রি হয়েছে এবং ১০০ টাকা বিক্রিতে অন্তত ১০
-        টাকা লাভ হয়েছে।
-        <br />
-        <b>নজর দিন:</b> হয় বিক্রি হয়নি, নয়তো লোকসানে বা খুব কম লাভে বিক্রি
-        হয়েছে।
-      </>
-    ),
+    text: "ভালো চলছে: এই সময়ে বিক্রি হয়েছে এবং ১০০ টাকা বিক্রিতে অন্তত ১০ টাকা লাভ হয়েছে। নজর দিন: হয় বিক্রি হয়নি, নয়তো লোকসানে বা খুব কম লাভে বিক্রি হয়েছে।",
   },
   supplier: {
     title: "সাপ্লায়ার",
@@ -278,15 +276,15 @@ type HelpKey = keyof typeof HELP;
 
 const helpContent = (k: HelpKey) => (
   <div style={{ maxWidth: "min(280px, 75vw)", lineHeight: 1.7, fontSize: 13 }}>
-    {HELP[k].text}
+    {tx(HELP[k].text)}
   </div>
 );
 
 const HelpIcon = ({ k }: { k: HelpKey }) => (
-  <Popover trigger="click" title={HELP[k].title} content={helpContent(k)}>
+  <Popover trigger="click" title={tx(HELP[k].title)} content={helpContent(k)}>
     <span
       role="button"
-      aria-label={`${HELP[k].title} কী?`}
+      aria-label={tx(HELP[k].title)}
       onClick={(e) => e.stopPropagation()}
       style={{
         cursor: "pointer",
@@ -300,9 +298,9 @@ const HelpIcon = ({ k }: { k: HelpKey }) => (
 );
 
 const Label = ({ text, k }: { text: string; k: HelpKey }) => (
-  <Popover trigger="click" title={HELP[k].title} content={helpContent(k)}>
+  <Popover trigger="click" title={tx(HELP[k].title)} content={helpContent(k)}>
     <span style={{ cursor: "pointer" }}>
-      {text} <QuestionCircleOutlined style={{ color: C.MUTED, fontSize: 11 }} />
+      {tx(text)} <QuestionCircleOutlined style={{ color: C.MUTED, fontSize: 11 }} />
     </span>
   </Popover>
 );
@@ -327,7 +325,7 @@ const StatusMark = ({ flag }: { flag: Flag }) => {
       }}>
       <span style={dot(good ? C.BLUE : C.RED)} />
       <span style={{ fontWeight: 600, color: C.INK }}>
-        {good ? "ভালো চলছে" : "নজর দিন"}
+        {tx(good ? "ভালো চলছে" : "নজর দিন")}
       </span>
     </span>
   );
@@ -351,7 +349,7 @@ const SORT_OPTIONS: { value: string; label: string }[] = [
 const FieldLabel = ({ children }: { children: React.ReactNode }) => (
   <div
     style={{ fontSize: 12, color: C.MUTED, marginBottom: 3, lineHeight: 1.3 }}>
-    {children}
+    {typeof children === "string" ? tx(children) : children}
   </div>
 );
 
@@ -391,9 +389,9 @@ const SectionHead = ({
 }) => (
   <div style={{ marginBottom: 8 }}>
     <div style={{ fontSize: 15, fontWeight: 700, lineHeight: 1.3 }}>
-      {k ? <Label text={title} k={k} /> : title}
+      {k ? <Label text=      {tx(title)} k={k} /> : title}
     </div>
-    {sub && <div style={{ fontSize: 12.5, color: C.MUTED }}>{sub}</div>}
+    {sub && <div style={{ fontSize: 12.5, color: C.MUTED }}>{tx(sub)}</div>}
   </div>
 );
 
@@ -460,7 +458,7 @@ const KpiStrip = ({
             {it.value}
           </div>
           {it.caption && (
-            <div style={{ fontSize: 11.5, color: C.MUTED }}>{it.caption}</div>
+            <div style={{ fontSize: 11.5, color: C.MUTED }}>            {tx(it.caption)}</div>
           )}
         </div>
       ))}
@@ -511,7 +509,7 @@ const TabBar = ({
             fontFamily: "inherit",
           }}>
           {it.dotColor && <span style={dot(it.dotColor)} />}
-          {it.label} ({it.count})
+          {tx(it.label)} ({it.count})
         </button>
       );
     })}
@@ -529,7 +527,7 @@ const expandIcon = ({
 }) => (
   <span
     role="button"
-    aria-label={expanded ? "বন্ধ করুন" : "আরও তথ্য"}
+    aria-label={tx(expanded ? "বন্ধ করুন" : "আরও তথ্য")}
     onClick={(e) => onExpand(record, e)}
     style={{
       width: 22,
@@ -573,7 +571,7 @@ const ProductCard = ({ p }: { p: ProductRow }) => {
       style={{
         borderBottom: `1px solid ${C.LINE}`,
         padding: "12px 12px 6px",
-        background: "#fff",
+        background: "var(--app-surface)",
       }}>
       <div
         style={{
@@ -584,7 +582,7 @@ const ProductCard = ({ p }: { p: ProductRow }) => {
         }}>
         <div style={{ minWidth: 0 }}>
           <div style={{ fontSize: 12, color: C.MUTED }}>
-            <Label text={`ক্রম #${p.rank}`} k="rank" />
+            <Label text={tx("ক্রম #{{rank}}", { rank: p.rank })} k="rank" />
           </div>
           <div
             style={{
@@ -605,8 +603,8 @@ const ProductCard = ({ p }: { p: ProductRow }) => {
       </div>
 
       <div style={{ marginTop: 8, fontSize: 13, lineHeight: 1.6 }}>
-        <b>{reason?.text ?? p.reason}</b>
-        {reason?.tip && <div style={{ color: C.MUTED }}>{reason.tip}</div>}
+        <b>{reason ? tx(reason.text) : p.reason}</b>
+        {reason?.tip && <div style={{ color: C.MUTED }}>{tx(reason.tip)}</div>}
       </div>
 
       <div
@@ -619,7 +617,7 @@ const ProductCard = ({ p }: { p: ProductRow }) => {
           borderTop: `1px dashed ${C.LINE}`,
         }}>
         <Field label="কত পিস বিক্রি" k="qtySold">
-          {p.qtySold} পিস
+          {p.qtySold} {tx("পিস")}
         </Field>
         <Field label="মোট বিক্রি" k="revenue">
           {money(p.revenue)}
@@ -652,7 +650,9 @@ const ProductCard = ({ p }: { p: ProductRow }) => {
         />
         {p.qtySold > 0 && (
           <div style={{ fontSize: 12, color: C.MUTED }}>
-            প্রতি পিসে {perPiece >= 0 ? "লাভ" : "লোকসান"}{" "}
+            {tx("প্রতি পিসে {{result}}", {
+              result: tx(perPiece >= 0 ? "লাভ" : "লোকসান"),
+            })}{" "}
             {money(Math.abs(perPiece))}
           </div>
         )}
@@ -667,7 +667,7 @@ const ProductCard = ({ p }: { p: ProductRow }) => {
             key: "more",
             label: (
               <span style={{ fontSize: 13, color: C.MUTED }}>
-                স্টক ও সাপ্লায়ারের তথ্য
+                {tx("স্টক ও সাপ্লায়ারের তথ্য")}
               </span>
             ),
             children: (
@@ -678,7 +678,7 @@ const ProductCard = ({ p }: { p: ProductRow }) => {
                   gap: "10px 12px",
                 }}>
                 <Field label="স্টকে আছে" k="stockLeft">
-                  {p.stockLeft} পিস
+                  {p.stockLeft} {tx("পিস")}
                 </Field>
                 <Field label="স্টকের দাম" k="stockValue">
                   {money(p.stockValue)}
@@ -686,11 +686,11 @@ const ProductCard = ({ p }: { p: ProductRow }) => {
                 <Field label="কতদিন ধরে পড়ে আছে" k="daysInStock">
                   <span
                     style={{ color: p.daysInStock > 30 ? C.ORANGE : C.INK }}>
-                    {p.daysInStock} দিন
+                    {p.daysInStock} {tx("দিন")}
                   </span>
                 </Field>
                 <Field label="প্রতিদিন গড়ে বিক্রি" k="unitsPerDay">
-                  {num(p.unitsPerDay)} পিস
+                  {num(p.unitsPerDay)} {tx("পিস")}
                 </Field>
                 <Field label="কেনা মালের কত অংশ বিক্রি" k="sellThrough">
                   {num(p.sellThroughPercent)}%
@@ -817,10 +817,13 @@ const ExportSheet = ({
                 paddingBottom: 8,
               }}>
               <div style={{ fontSize: 22, fontWeight: 700 }}>
-                পণ্য লাভ-লোকসান রিপোর্ট
+                {tx("পণ্য লাভ-লোকসান রিপোর্ট")}
               </div>
               <div style={{ fontSize: 13, color: C.MUTED }}>
-                সময়: {periodText} · ধরন: {flagText}
+                {tx("সময়: {{period}} · ধরন: {{type}}", {
+                  period: periodText,
+                  type: flagText,
+                })}
               </div>
             </div>
 
@@ -841,7 +844,7 @@ const ExportSheet = ({
                       padding: "8px 12px",
                     }}>
                     <div style={{ fontSize: 12, color: C.MUTED }}>
-                      {k.label}
+                      {tx(k.label)}
                     </div>
                     <div
                       style={{
@@ -880,7 +883,7 @@ const ExportSheet = ({
                         textAlign: right[i] ? "right" : "left",
                         borderBottom: `2px solid ${C.INK}`,
                       }}>
-                      {h}
+                      {tx(h)}
                     </th>
                   ))}
                 </tr>
@@ -896,7 +899,7 @@ const ExportSheet = ({
                       <StatusMark flag={p.flag} />
                     </td>
                     <td style={{ ...cell, textAlign: "right" }}>
-                      {p.qtySold} পিস
+                      {p.qtySold} {tx("পিস")}
                     </td>
                     <td style={{ ...cell, textAlign: "right" }}>
                       {money(p.revenue)}
@@ -950,9 +953,9 @@ const ExportSheet = ({
                 borderTop: `1px solid ${C.LINE}`,
                 paddingTop: 6,
               }}>
-              <span>তৈরির সময়: {generated}</span>
+              <span>{tx("তৈরির সময়: {{date}}", { date: generated })}</span>
               <span>
-                পৃষ্ঠা {pi + 1} / {total}
+                {tx("পৃষ্ঠা {{page}} / {{total}}", { page: pi + 1, total })}
               </span>
             </div>
           </div>
@@ -965,6 +968,7 @@ const ExportSheet = ({
 /* ---------------- page ---------------- */
 
 const Intelligence = () => {
+  const { t } = useTranslation();
   const screens = Grid.useBreakpoint();
   const mobile = !screens.md; // ফোন
   const lg = !!screens.lg; // ল্যাপটপ/ডেস্কটপ
@@ -1006,10 +1010,13 @@ const Intelligence = () => {
 
   const periodText =
     startDate || endDate
-      ? `${startDate?.format("DD MMM YYYY") ?? "শুরু"} থেকে ${endDate?.format("DD MMM YYYY") ?? "আজ"}`
-      : "সব সময়";
+      ? t("{{start}} to {{end}}", {
+          start: startDate?.format("DD MMM YYYY") ?? t("Start"),
+          end: endDate?.format("DD MMM YYYY") ?? t("Today"),
+        })
+      : t("All time");
   const flagText =
-    flag === "ALL" ? "সব পণ্য" : flag === "BLUE" ? "ভালো চলছে" : "নজর দিন";
+    flag === "ALL" ? t("All products") : flag === "BLUE" ? t("Good performers") : t("Needs attention");
 
   const resetFilters = () => {
     setStartDate(null);
@@ -1053,11 +1060,11 @@ const Intelligence = () => {
 
   const handleExport = async (kind: ExportKind) => {
     if (!products.length) {
-      message.warning("ডাউনলোড করার মতো কোনো পণ্য নেই");
+      message.warning(t("No products to download"));
       return;
     }
     setExporting(true);
-    const hide = message.loading("ফাইল তৈরি হচ্ছে...", 0);
+    const hide = message.loading(t("Preparing file..."), 0);
     try {
       await new Promise((r) => setTimeout(r, 200));
       const root = sheetRef.current;
@@ -1107,10 +1114,10 @@ const Intelligence = () => {
         }
         pdf.save(`winning-products_${stamp}.pdf`);
       }
-      message.success("ডাউনলোড শুরু হয়েছে");
+      message.success(t("Download started"));
     } catch (e) {
       console.error(e);
-      message.error("ডাউনলোড করা যায়নি, আবার চেষ্টা করুন");
+      message.error(t("Could not download. Please try again."));
     } finally {
       hide();
       setExporting(false);
@@ -1118,11 +1125,11 @@ const Intelligence = () => {
   };
 
   const downloadItems: MenuProps["items"] = [
-    { key: "pdf", icon: <FilePdfOutlined />, label: "PDF হিসেবে ডাউনলোড" },
+    { key: "pdf", icon: <FilePdfOutlined />, label: t("Download PDF") },
     {
       key: "png",
       icon: <FileImageOutlined />,
-      label: "PNG ছবি হিসেবে ডাউনলোড",
+      label: t("Download PNG image"),
     },
   ];
 
@@ -1130,7 +1137,7 @@ const Intelligence = () => {
 
   const columns: ColumnsType<ProductRow> = [
     {
-      title: "পণ্য",
+      title: t("পণ্য"),
       dataIndex: "productName",
       key: "productName",
       width: 270,
@@ -1150,7 +1157,7 @@ const Intelligence = () => {
       ),
     },
     {
-      title: colTitle("বিক্রি", "qtySold"),
+      title: colTitle(t("বিক্রি"), "qtySold"),
       dataIndex: "qtySold",
       key: "qtySold",
       width: 120,
@@ -1161,7 +1168,7 @@ const Intelligence = () => {
       render: (v: number) => num(v),
     },
     {
-      title: colTitle("মোট বিক্রি", "revenue"),
+      title: colTitle(t("মোট বিক্রি"), "revenue"),
       dataIndex: "revenue",
       key: "revenue",
       width: 150,
@@ -1169,7 +1176,7 @@ const Intelligence = () => {
       render: (v: number) => money(v),
     },
     {
-      title: colTitle("লাভ", "profit"),
+      title: colTitle(t("লাভ"), "profit"),
       dataIndex: "profit",
       key: "profit",
       width: 150,
@@ -1182,7 +1189,7 @@ const Intelligence = () => {
       ),
     },
     {
-      title: colTitle("লাভের হার", "margin"),
+      title: colTitle(t("লাভের হার"), "margin"),
       dataIndex: "marginPercent",
       key: "marginPercent",
       width: 140,
@@ -1195,7 +1202,7 @@ const Intelligence = () => {
       ),
     },
     {
-      title: colTitle("স্টকে আছে", "stockLeft"),
+      title: colTitle(t("স্টকে আছে"), "stockLeft"),
       dataIndex: "stockLeft",
       key: "stockLeft",
       width: 130,
@@ -1203,12 +1210,12 @@ const Intelligence = () => {
       render: (v: number) => num(v),
     },
     {
-      title: colTitle("অবস্থা", "status"),
+      title: colTitle(t("অবস্থা"), "status"),
       dataIndex: "flag",
       key: "flag",
       width: 340,
       render: (v: Flag, r) => {
-        const text = REASONS[r.reason]?.text ?? r.reason;
+        const text = REASONS[r.reason] ? t(REASONS[r.reason].text) : r.reason;
         return (
           <span
             style={{
@@ -1240,8 +1247,8 @@ const Intelligence = () => {
   const totalCount = blue + red;
   const hasFlags = totalCount > 0;
   const flagSplit = [
-    { name: "ভালো চলছে", value: blue, color: C.BLUE },
-    { name: "নজর দিন", value: red, color: C.RED },
+    { name: t("ভালো চলছে"), value: blue, color: C.BLUE },
+    { name: t("নজর দিন"), value: red, color: C.RED },
   ];
   const pct = (n: number) =>
     totalCount ? Math.round((n / totalCount) * 100) : 0;
@@ -1249,64 +1256,71 @@ const Intelligence = () => {
   const summary = (() => {
     if (!overview) return null;
     if (!overview.totalRevenue) {
-      return "এই সময়ে কোনো বিক্রি পাওয়া যায়নি। তারিখ বদলে দেখতে পারেন।";
+      return t("No sales in this period. Try a different date range.");
     }
     const profit = overview.totalProfit;
-    const word = profit >= 0 ? "লাভ" : "লোকসান";
-    return `এই সময়ে ${money(overview.totalRevenue)} টাকার পণ্য বিক্রি হয়েছে, কেনা খরচ ${money(overview.totalCost)}। ${word} ${money(Math.abs(profit))}। ১০০ টাকা বিক্রিতে গড়ে প্রায় ${money(Math.abs(overview.overallMarginPercent))} ${word}।${
-      (overview.expectedExtraProfitFromStock ?? 0) > 0
-        ? ` স্টকের মাল একই লাভে বিক্রি হলে আরও প্রায় ${money(overview.expectedExtraProfitFromStock)} লাভ হতে পারে।`
-        : ""
-    }`;
+    const word = profit >= 0 ? t("profit") : t("loss");
+    const base = t("Sales were {{revenue}}; cost was {{cost}}. {{result}}: {{amount}}. Average {{margin}} {{result}} per Tk 100 in sales.", {
+      revenue: money(overview.totalRevenue),
+      cost: money(overview.totalCost),
+      result: word,
+      amount: money(Math.abs(profit)),
+      margin: money(Math.abs(overview.overallMarginPercent)),
+    });
+    return (overview.expectedExtraProfitFromStock ?? 0) > 0
+      ? `${base} ${t("Current stock could add about {{amount}} more profit at the same margin.", {
+          amount: money(overview.expectedExtraProfitFromStock),
+        })}`
+      : base;
   })();
 
   const kpis: KpiItem[] = [
     {
-      title: "মোট বিক্রি",
+      title: t("মোট বিক্রি"),
       k: "totalRevenue",
       value: money(overview?.totalRevenue ?? 0),
     },
     {
-      title: "কেনা খরচ",
+      title: t("কেনা খরচ"),
       k: "totalCost",
       value: money(overview?.totalCost ?? 0),
     },
     {
-      title: "মোট লাভ",
+      title: t("মোট লাভ"),
       k: "totalProfit",
       value: money(overview?.totalProfit ?? 0),
       danger: (overview?.totalProfit ?? 0) < 0,
     },
     {
-      title: "লাভের হার",
+      title: t("লাভের হার"),
       k: "overallMargin",
       value: `${num(overview?.overallMarginPercent ?? 0)}%`,
     },
     {
-      title: "স্টক বিক্রি হলে সম্ভাব্য লাভ",
+      title: t("স্টক বিক্রি হলে সম্ভাব্য লাভ"),
       k: "extraProfit",
       value: money(overview?.expectedExtraProfitFromStock ?? 0),
     },
     {
-      title: "ভালো চলছে",
+      title: t("ভালো চলছে"),
       k: "status",
-      value: `${blue} টি`,
+      value: t("{{count}}", { count: blue }),
       dotColor: C.BLUE,
-      caption: hasFlags ? `মোট পণ্যের ${pct(blue)}%` : undefined,
+      caption: hasFlags ? t("{{percent}}% of products", { percent: pct(blue) }) : undefined,
     },
     {
-      title: "নজর দিন",
+      title: t("নজর দিন"),
       k: "status",
-      value: `${red} টি`,
+      value: t("{{count}}", { count: red }),
       dotColor: C.RED,
-      caption: hasFlags ? `মোট পণ্যের ${pct(red)}%` : undefined,
+      caption: hasFlags ? t("{{percent}}% of products", { percent: pct(red) }) : undefined,
     },
   ];
 
   if (isLoading) {
     return (
       <div style={{ display: "grid", placeItems: "center", minHeight: 320 }}>
-        <Spin size="large" />
+        <Spin size="small" />
       </div>
     );
   }
@@ -1334,25 +1348,25 @@ const Intelligence = () => {
       style={{ maxWidth: "min(340px, 80vw)", lineHeight: 1.75, fontSize: 13 }}>
       {summary && (
         <div style={{ marginBottom: 8 }}>
-          <b>এক নজরে: </b>
+          <b>{t("এক নজরে: ")}</b>
           {summary}
         </div>
       )}
       <div>
-        <span style={dot(C.BLUE)} /> <b>ভালো চলছে:</b> বিক্রি হয়েছে এবং ১০০
-        টাকা বিক্রিতে অন্তত ১০ টাকা লাভ।
+        <span style={dot(C.BLUE)} /> <b>{t("ভালো চলছে:")}</b>{" "}
+        {t("Sold and earned at least Tk 10 profit per Tk 100 in sales.")}
       </div>
       <div>
-        <span style={dot(C.RED)} /> <b>নজর দিন:</b> বিক্রি হয়নি, অথবা লোকসানে
-        বা খুব কম লাভে বিক্রি হয়েছে।
+        <span style={dot(C.RED)} /> <b>{t("নজর দিন:")}</b>{" "}
+        {t("No sales, a loss, or a very low margin.")}
       </div>
       <div>
-        <b>লাভ</b> মানে বিক্রির টাকা থেকে শুধু কেনা খরচ বাদ। দোকান ভাড়া, বেতন
-        ইত্যাদি ধরা হয়নি।
+        <b>{t("লাভ")}</b>{" "}
+        {t("means sales less product cost only. Shop rent, wages and other expenses are not included.")}
       </div>
       <div>
-        <QuestionCircleOutlined /> চিহ্নে ক্লিক বা ট্যাপ করলে যেকোনো শব্দের মানে
-        সহজ ভাষায় দেখা যাবে।
+        <QuestionCircleOutlined />{" "}
+        {t("Tap or click the question mark for a plain-language explanation.")}
       </div>
     </div>
   );
@@ -1366,7 +1380,7 @@ const Intelligence = () => {
       trigger={["click"]}
       disabled={exporting || !products.length}>
       <Button type="primary" icon={<DownloadOutlined />} loading={exporting}>
-        ডাউনলোড
+        {t("ডাউনলোড")}
       </Button>
     </Dropdown>
   );
@@ -1376,8 +1390,8 @@ const Intelligence = () => {
   const donutBlock = (
     <div>
       <SectionHead
-        title="ভালো বনাম নজর দেওয়ার পণ্য"
-        sub={`মোট ${totalCount} টি পণ্য`}
+        title={t("ভালো বনাম নজর দেওয়ার পণ্য")}
+        sub={t("মোট {{count}} টি পণ্য", { count: totalCount })}
         k="pieChart"
       />
       {hasFlags ? (
@@ -1420,7 +1434,10 @@ const Intelligence = () => {
                   {s.name}
                 </div>
                 <div style={{ fontSize: 13, color: C.MUTED, paddingLeft: 17 }}>
-                  {s.value} টি · {pct(s.value)}%
+                  {tx("{{count}} products · {{percent}}%", {
+                    count: s.value,
+                    percent: pct(s.value),
+                  })}
                 </div>
               </div>
             ))}
@@ -1429,7 +1446,7 @@ const Intelligence = () => {
       ) : (
         <Empty
           image={Empty.PRESENTED_IMAGE_SIMPLE}
-          description="এই ফিল্টারে কোনো তথ্য নেই"
+          description={t("এই ফিল্টারে কোনো তথ্য নেই")}
         />
       )}
     </div>
@@ -1438,8 +1455,8 @@ const Intelligence = () => {
   const barBlock = (
     <div>
       <SectionHead
-        title="কোন পণ্যে কত লাভ"
-        sub="এই পেজের পণ্য · নীল ভালো, লাল নজর দিন"
+        title={t("কোন পণ্যে কত লাভ")}
+        sub={t("এই পেজের পণ্য · নীল ভালো, লাল নজর দিন")}
         k="periodChart"
       />
       {products.length ? (
@@ -1464,7 +1481,7 @@ const Intelligence = () => {
             />
             <Bar
               dataKey="profit"
-              name="লাভ"
+              name={t("লাভ")}
               radius={[0, 3, 3, 0]}
               barSize={13}
               isAnimationActive={false}>
@@ -1480,28 +1497,31 @@ const Intelligence = () => {
       ) : (
         <Empty
           image={Empty.PRESENTED_IMAGE_SIMPLE}
-          description="এই ফিল্টারে কোনো তথ্য নেই"
+          description={t("এই ফিল্টারে কোনো তথ্য নেই")}
         />
       )}
     </div>
   );
 
   const tabItems = [
-    { value: "ALL" as const, label: "সব পণ্য", count: totalCount },
+    { value: "ALL" as const, label: t("সব পণ্য"), count: totalCount },
     {
       value: "BLUE" as const,
-      label: "ভালো চলছে",
+      label: t("ভালো চলছে"),
       count: blue,
       dotColor: C.BLUE,
     },
-    { value: "RED" as const, label: "নজর দিন", count: red, dotColor: C.RED },
+    { value: "RED" as const, label: t("নজর দিন"), count: red, dotColor: C.RED },
   ];
 
   const sortSelect = (
     <Select
       style={{ width: mobile ? "100%" : 230 }}
       value={`${sortBy}:${sortOrder}`}
-      options={SORT_OPTIONS}
+      options={SORT_OPTIONS.map((option) => ({
+        ...option,
+        label: t(option.label),
+      }))}
       onChange={(v) => {
         const [sb, so] = v.split(":");
         setSortBy(sb as SortBy);
@@ -1516,21 +1536,24 @@ const Intelligence = () => {
       theme={{
         token: {
           fontSize: 14,
-          colorPrimary: "#141414",
+          colorPrimary: "#4f46e5",
           borderRadius: 6,
-          colorText: "#141414",
+          colorText: C.INK,
+          colorTextSecondary: C.MUTED,
+          colorBgContainer: "var(--app-surface)",
+          colorBorder: C.LINE,
           controlHeight: mobile ? 38 : 34,
         },
         components: {
           Table: {
             cellPaddingBlockSM: 9,
             cellPaddingInlineSM: 10,
-            headerBg: "#ffffff",
+            headerBg: "var(--app-surface)",
             headerColor: "#6b6b6b",
             headerSplitColor: "transparent",
-            headerSortActiveBg: "#ffffff",
-            headerSortHoverBg: "#ffffff",
-            borderColor: "#ececec",
+            headerSortActiveBg: "var(--app-surface)",
+            headerSortHoverBg: "var(--app-surface)",
+            borderColor: C.LINE,
             fontSize: 13.5,
           },
         },
@@ -1561,11 +1584,11 @@ const Intelligence = () => {
                     fontWeight: 700,
                     lineHeight: 1.3,
                   }}>
-                  কোন পণ্যে লাভ, কোন পণ্যে সমস্যা
+                  {t("কোন পণ্যে লাভ, কোন পণ্যে সমস্যা")}
                 </span>
                 <Popover
                   trigger="click"
-                  title="এই পাতা কীভাবে পড়বেন?"
+                  title={t("এই পাতা কীভাবে পড়বেন?")}
                   content={guide}>
                   <InfoCircleOutlined
                     style={{ cursor: "pointer", color: C.MUTED, fontSize: 15 }}
@@ -1573,7 +1596,7 @@ const Intelligence = () => {
                 </Popover>
               </div>
               <div style={{ fontSize: 13, color: C.MUTED }}>
-                সময়: {periodText}
+                {t("সময়: {{period}}", { period: periodText })}
               </div>
             </div>
             {mobile && <div style={{ flexShrink: 0 }}>{downloadBtn}</div>}
@@ -1582,12 +1605,12 @@ const Intelligence = () => {
           {mobile ? (
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               <div>
-                <FieldLabel>শুরুর তারিখ</FieldLabel>
+                <FieldLabel>{t("শুরুর তারিখ")}</FieldLabel>
                 <DatePicker
                   style={{ width: "100%" }}
                   value={startDate}
                   format="DD/MM/YYYY"
-                  placeholder="শুরুর তারিখ বেছে নিন"
+                  placeholder={t("শুরুর তারিখ বেছে নিন")}
                   inputReadOnly
                   disabledDate={(d) =>
                     endDate ? d.isAfter(endDate, "day") : false
@@ -1599,12 +1622,12 @@ const Intelligence = () => {
                 />
               </div>
               <div>
-                <FieldLabel>শেষের তারিখ</FieldLabel>
+                <FieldLabel>{t("শেষের তারিখ")}</FieldLabel>
                 <DatePicker
                   style={{ width: "100%" }}
                   value={endDate}
                   format="DD/MM/YYYY"
-                  placeholder="শেষের তারিখ বেছে নিন"
+                  placeholder={t("শেষের তারিখ বেছে নিন")}
                   inputReadOnly
                   disabledDate={(d) =>
                     startDate ? d.isBefore(startDate, "day") : false
@@ -1616,7 +1639,7 @@ const Intelligence = () => {
                 />
               </div>
               <Button icon={<ReloadOutlined />} onClick={resetFilters} block>
-                সব ফিল্টার মুছুন
+                {t("সব ফিল্টার মুছুন")}
               </Button>
             </div>
           ) : (
@@ -1628,25 +1651,25 @@ const Intelligence = () => {
                 flexWrap: "wrap",
               }}>
               <span style={{ color: C.MUTED, fontSize: 13 }}>
-                কোন তারিখের তথ্য
+                {t("কোন তারিখের তথ্য")}
               </span>
               <RangePicker
                 style={{ width: 280 }}
                 value={[startDate, endDate] as [Dayjs | null, Dayjs | null]}
                 allowEmpty={[true, true]}
                 format="DD/MM/YYYY"
-                placeholder={["শুরুর তারিখ", "শেষের তারিখ"]}
+                placeholder={[t("শুরুর তারিখ"), t("শেষের তারিখ")]}
                 presets={[
                   {
-                    label: "গত ৭ দিন",
+                    label: t("গত ৭ দিন"),
                     value: [dayjs().subtract(6, "day"), dayjs()],
                   },
                   {
-                    label: "গত ৩০ দিন",
+                    label: t("গত ৩০ দিন"),
                     value: [dayjs().subtract(29, "day"), dayjs()],
                   },
                   {
-                    label: "গত ৯০ দিন",
+                    label: t("গত ৯০ দিন"),
                     value: [dayjs().subtract(89, "day"), dayjs()],
                   },
                 ]}
@@ -1657,7 +1680,7 @@ const Intelligence = () => {
                 }}
               />
               <Button icon={<ReloadOutlined />} onClick={resetFilters}>
-                মুছুন
+                {t("মুছুন")}
               </Button>
               {downloadBtn}
             </div>
@@ -1678,7 +1701,7 @@ const Intelligence = () => {
               lineHeight: 1.75,
               borderBottom: `1px solid ${C.LINE}`,
             }}>
-            <b>এক নজরে: </b>
+            <b>{t("এক নজরে: ")}</b>
             {summary}
           </div>
         )}
@@ -1755,7 +1778,7 @@ const Intelligence = () => {
                 ) : (
                   <Empty
                     image={Empty.PRESENTED_IMAGE_SIMPLE}
-                    description="এই ফিল্টারে কোনো পণ্য পাওয়া যায়নি"
+                    description={t("এই ফিল্টারে কোনো পণ্য পাওয়া যায়নি")}
                   />
                 )}
                 <div
@@ -1807,11 +1830,11 @@ const Intelligence = () => {
                             style={{
                               color: r.daysInStock > 30 ? C.ORANGE : C.INK,
                             }}>
-                            {r.daysInStock} দিন
+                            {r.daysInStock} {t("দিন")}
                           </span>
                         </Field>
                         <Field label="প্রতিদিন গড়ে বিক্রি" k="unitsPerDay">
-                          {num(r.unitsPerDay)} পিস
+                          {num(r.unitsPerDay)} {t("পিস")}
                         </Field>
                         <Field label="কেনা মালের কত অংশ বিক্রি" k="sellThrough">
                           {num(r.sellThroughPercent)}%
@@ -1836,7 +1859,7 @@ const Intelligence = () => {
                     emptyText: (
                       <Empty
                         image={Empty.PRESENTED_IMAGE_SIMPLE}
-                        description="এই ফিল্টারে কোনো পণ্য পাওয়া যায়নি"
+                        description={t("এই ফিল্টারে কোনো পণ্য পাওয়া যায়নি")}
                       />
                     ),
                   }}
@@ -1851,8 +1874,7 @@ const Intelligence = () => {
                     borderTop: `1px solid ${C.LINE}`,
                   }}>
                   <span style={{ fontSize: 12.5, color: C.MUTED }}>
-                    হেডারে ক্লিক করলে সাজানো যাবে, + চাপলে আরও তথ্য ও সাপ্লায়ার
-                    দেখা যাবে।
+                    {t("হেডারে ক্লিক করলে সাজানো যাবে, + চাপলে আরও তথ্য ও সাপ্লায়ার দেখা যাবে।")}
                   </span>
                   {pager}
                 </div>

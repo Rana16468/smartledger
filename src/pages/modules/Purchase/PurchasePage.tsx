@@ -26,6 +26,7 @@ import dayjs, { Dayjs } from "dayjs";
 import Barcode from "react-barcode";
 import { useReactToPrint } from "react-to-print";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useGetMyProductListQuery } from "../../../redux/features/productApi";
 import ErrorPage from "../../../components/Error/ErrorPage";
 
@@ -97,9 +98,10 @@ const ProductAnalysisButton = ({
   size = "small",
 }: IAnalysisButtonProps) => {
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   return (
-    <Tooltip title="এই প্রোডাক্টের বিস্তারিত অ্যানালাইসিস দেখুন">
+    <Tooltip title={t("View detailed product analysis")}>
       <Button
         type="primary"
         size={size}
@@ -108,13 +110,8 @@ const ProductAnalysisButton = ({
         // route: product-analysis/:productId
         // পুরো path লাগলে এখানে দিন, যেমন `/dashboard/product-analysis/${productId}`
         onClick={() => navigate(`../product-analysis/${productId}`)}
-        style={{
-          background: "linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)",
-          border: "none",
-          fontWeight: 500,
-          boxShadow: "0 2px 8px rgba(99, 102, 241, 0.35)",
-        }}>
-        Product Analysis
+        style={{ fontWeight: 500 }}>
+        {t("Product analysis")}
       </Button>
     </Tooltip>
   );
@@ -135,6 +132,7 @@ const BarcodeModal = ({
   product,
   isMobile,
 }: IBarcodeModalProps) => {
+  const { t } = useTranslation();
   const [copies, setCopies] = useState(1);
   const [sellPrice, setSellPrice] = useState<number | null>(null);
   const printRef = useRef<HTMLDivElement>(null);
@@ -167,7 +165,7 @@ const BarcodeModal = ({
       onCancel={onClose}
       title={
         <span>
-          <BarcodeOutlined /> Barcode label
+          <BarcodeOutlined /> {t("Barcode label")}
         </span>
       }
       width={isMobile ? "calc(100vw - 24px)" : 560}
@@ -175,14 +173,14 @@ const BarcodeModal = ({
       destroyOnClose
       footer={[
         <Button key="close" onClick={onClose}>
-          Close
+          {t("Close")}
         </Button>,
         <Button
           key="print"
           type="primary"
           icon={<PrinterOutlined />}
           onClick={() => handlePrint()}>
-          Print
+          {t("Print")}
         </Button>,
       ]}>
       <div
@@ -198,7 +196,7 @@ const BarcodeModal = ({
           <Text
             type="secondary"
             style={{ minWidth: isMobile ? 90 : undefined }}>
-            Copies
+            {t("Copies")}
           </Text>
           <InputNumber
             min={1}
@@ -213,7 +211,7 @@ const BarcodeModal = ({
           <Text
             type="secondary"
             style={{ minWidth: isMobile ? 90 : undefined }}>
-            Selling price
+            {t("Selling price")}
           </Text>
           <InputNumber
             min={0}
@@ -228,15 +226,15 @@ const BarcodeModal = ({
           />
           {priceChanged && (
             <Button size="small" onClick={() => setSellPrice(product.price)}>
-              Reset
+              {t("Reset")}
             </Button>
           )}
         </div>
       </div>
 
       <Text type="secondary" style={{ display: "block", marginBottom: 12 }}>
-        Purchase price: {money(product.price)}
-        {priceChanged && ` → Barcode price: ${money(finalPrice)}`}
+        {t("Purchase price")}: {money(product.price)}
+        {priceChanged && ` → ${t("Barcode price")}: ${money(finalPrice)}`}
       </Text>
 
       {/* এই div টাই প্রিন্ট হবে। সবসময় সাদা ব্যাকগ্রাউন্ড, কালো বারকোড */}
@@ -297,6 +295,7 @@ interface IMobileCardProps {
 
 const MobileCard = ({ item, serial, onBarcode }: IMobileCardProps) => {
   const { token } = theme.useToken();
+  const { t } = useTranslation();
 
   const stat = (label: string, value: string, strong = false) => (
     <div style={{ flex: 1, minWidth: 0 }}>
@@ -375,9 +374,9 @@ const MobileCard = ({ item, serial, onBarcode }: IMobileCardProps) => {
           borderRadius: token.borderRadius,
           background: token.colorFillAlter,
         }}>
-        {stat("Quantity", String(item.quantity))}
-        {stat("Price", money(item.price))}
-        {stat("Total", money(item.totalAmount), true)}
+        {stat(t("Quantity"), String(item.quantity))}
+        {stat(t("Price"), money(item.price))}
+        {stat(t("Total"), money(item.totalAmount), true)}
       </div>
 
       {/* Actions */}
@@ -386,7 +385,7 @@ const MobileCard = ({ item, serial, onBarcode }: IMobileCardProps) => {
           style={{ flex: 1 }}
           icon={<BarcodeOutlined />}
           onClick={() => onBarcode(item)}>
-          Barcode
+          {t("Barcode")}
         </Button>
         <div style={{ flex: 1 }}>
           <ProductAnalysisButton productId={item.id} size="middle" block />
@@ -400,6 +399,7 @@ const MobileCard = ({ item, serial, onBarcode }: IMobileCardProps) => {
 
 const PurchaseContent = () => {
   const { token } = theme.useToken();
+  const { t } = useTranslation();
   const screens = Grid.useBreakpoint();
   // md = 768px এর নিচে হলে ফোন ধরা হবে
   const isMobile = screens.md === false;
@@ -441,44 +441,44 @@ const PurchaseContent = () => {
         render: (_v, _r, index) => (page - 1) * limit + index + 1,
       },
       {
-        title: "Product name",
+        title: t("Product name"),
         dataIndex: "productName",
         key: "productName",
         width: 180,
       },
       {
-        title: "Supplier",
+        title: t("Supplier"),
         key: "supplierName",
         width: 150,
         render: (_v, r) => r.supplier?.name,
       },
       {
-        title: "Company",
+        title: t("Company"),
         key: "companyName",
         width: 150,
         render: (_v, r) => r.supplier?.companyName,
       },
       {
-        title: "Phone",
+        title: t("Phone"),
         key: "phone",
         width: 140,
         render: (_v, r) => r.supplier?.phone,
       },
       {
-        title: "Address",
+        title: t("Address"),
         key: "address",
         width: 170,
         render: (_v, r) => r.supplier?.address,
       },
       {
-        title: "Quantity",
+        title: t("Quantity"),
         dataIndex: "quantity",
         key: "quantity",
         align: "right",
         width: 100,
       },
       {
-        title: "Price",
+        title: t("Price"),
         dataIndex: "price",
         key: "price",
         align: "right",
@@ -486,7 +486,7 @@ const PurchaseContent = () => {
         render: (v: number) => money(v),
       },
       {
-        title: "Total amount",
+        title: t("Total amount"),
         dataIndex: "totalAmount",
         key: "totalAmount",
         align: "right",
@@ -494,14 +494,14 @@ const PurchaseContent = () => {
         render: (v: number) => money(v),
       },
       {
-        title: "Date",
+        title: t("Date"),
         dataIndex: "date",
         key: "date",
         width: 120,
         render: (v: string) => dayjs(v).format("DD MMM YYYY"),
       },
       {
-        title: "Action",
+        title: t("Action"),
         key: "action",
         align: "center",
         fixed: "right",
@@ -512,14 +512,14 @@ const PurchaseContent = () => {
               size="small"
               icon={<BarcodeOutlined />}
               onClick={() => setBarcodeProduct(r)}>
-              Barcode
+              {t("Barcode")}
             </Button>
             <ProductAnalysisButton productId={r.id} />
           </div>
         ),
       },
     ],
-    [page, limit],
+    [page, limit, t],
   );
 
   if (error) {
@@ -606,7 +606,7 @@ const PurchaseContent = () => {
           }}>
           <Input.Search
             allowClear
-            placeholder="Search product or supplier"
+            placeholder={t("Search product or supplier")}
             style={{ width: isMobile ? "100%" : 260 }}
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
@@ -638,7 +638,7 @@ const PurchaseContent = () => {
             background: token.colorFillAlter,
           }}>
           <span style={{ color: token.colorTextSecondary, fontSize: 13 }}>
-            Total amount
+            {t("Total amount")}
           </span>
           <span
             style={{
@@ -659,7 +659,7 @@ const PurchaseContent = () => {
             {allProduct.length === 0 && !isLoading ? (
               <Empty
                 image={Empty.PRESENTED_IMAGE_SIMPLE}
-                description="No products found"
+                description={t("No products found")}
               />
             ) : (
               allProduct.map((item, index) => (
@@ -688,7 +688,7 @@ const PurchaseContent = () => {
               />
               <div style={{ marginTop: 6 }}>
                 <Text type="secondary" style={{ fontSize: 12 }}>
-                  {meta?.total} products
+                  {t("{{count}} products", { count: meta?.total })}
                 </Text>
               </div>
             </div>
@@ -709,7 +709,7 @@ const PurchaseContent = () => {
               emptyText: (
                 <Empty
                   image={Empty.PRESENTED_IMAGE_SIMPLE}
-                  description="No products found"
+                  description={t("No products found")}
                 />
               ),
             }}
@@ -721,7 +721,11 @@ const PurchaseContent = () => {
               showSizeChanger: true,
               pageSizeOptions: [10, 20, 50, 100],
               showTotal: (total, range) =>
-                `${range[0]}-${range[1]} of ${total} products`,
+                t("{{from}}–{{to}} of {{count}} products", {
+                  from: range[0],
+                  to: range[1],
+                  count: total,
+                }),
               onChange: (p, size) => {
                 setPage(size !== limit ? 1 : p);
                 setLimit(size);

@@ -387,7 +387,7 @@ const PrintInvoice = ({ open, invoiceId, onClose }: PrintInvoiceProps) => {
 
       {loading ? (
         <div style={{ display: "grid", placeItems: "center", minHeight: 240 }}>
-          <Spin size="large" />
+          <Spin size="small" />
         </div>
       ) : error ? (
         <Alert

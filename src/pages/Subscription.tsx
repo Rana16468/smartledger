@@ -23,6 +23,7 @@ import {
   Typography,
   theme,
 } from "antd";
+import { useTranslation } from "react-i18next";
 import {
   BarcodeOutlined,
   BookOutlined,
@@ -58,7 +59,6 @@ const PRICE_PER_MONTH = 500; // ৳ per month
 const MIN_MONTHS = 1;
 // No real limit for the user. This only keeps the date calculation valid (about 8,000 years).
 const MAX_MONTHS = 100000;
-const LANG_STORAGE_KEY = "finora-language";
 // Backend blocks for 30 minutes after each payment (used only for the progress bar).
 const BLOCK_TOTAL_SECONDS = 30 * 60;
 // Show a warning when the active plan has this many days or fewer left.
@@ -621,16 +621,6 @@ const resolvePaymentError = (err: unknown, t: Copy): string => {
   return server ?? t.error;
 };
 
-const getInitialLang = (): Lang => {
-  try {
-    const saved = localStorage.getItem(LANG_STORAGE_KEY);
-    if (saved === "en" || saved === "bn") return saved;
-  } catch {
-    // Storage not available, use the default.
-  }
-  return "en";
-};
-
 /**
  * Counts down to a deadline (ms timestamp) and returns the seconds left.
  * Returns 0 when there is no deadline or the time is over.
@@ -688,6 +678,7 @@ const BrandBadge: React.FC<{ method: PaymentMethod; size?: number }> = ({
 
 const Subscription: React.FC = () => {
   const { token } = theme.useToken();
+  const { i18n } = useTranslation();
 
   // Phone layout: cards use the full screen width (no side margin).
   const screens = Grid.useBreakpoint();
@@ -711,7 +702,7 @@ const Subscription: React.FC = () => {
 
   const [paymentRecorded, { isLoading: paying }] = usePaymentRecordedMutation();
 
-  const [lang, setLang] = useState<Lang>(getInitialLang);
+  const lang: Lang = i18n.resolvedLanguage === "bn" ? "bn" : "en";
   const [value, setValue] = useState<number | null>(1);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [successOpen, setSuccessOpen] = useState(false);
@@ -821,11 +812,11 @@ const Subscription: React.FC = () => {
   }
 
   const changeLang = (next: Lang) => {
-    setLang(next);
+    void i18n.changeLanguage(next);
     try {
-      localStorage.setItem(LANG_STORAGE_KEY, next);
-    } catch {
-      // Ignore storage errors.
+      localStorage.setItem("smartledger-language", next);
+    } catch (error) {
+      console.error("LANGUAGE_PREFERENCE_SAVE_FAILED", error);
     }
   };
 
@@ -1156,7 +1147,7 @@ const Subscription: React.FC = () => {
               </Paragraph>
 
               <Space align="center" size={12} wrap>
-                <Space.Compact size="large">
+                <Space.Compact size="middle">
                   <Button
                     icon={<MinusOutlined />}
                     onClick={() => step(-1)}
@@ -1258,7 +1249,7 @@ const Subscription: React.FC = () => {
                 <Statistic title={t.total} value={formatMoney(total, lang)} />
                 <Button
                   type="primary"
-                  size="large"
+                  size="middle"
                   icon={<LockOutlined />}
                   loading={isLoading || subLoading}
                   disabled={payDisabled}
@@ -1338,7 +1329,7 @@ const Subscription: React.FC = () => {
           <Text type="secondary">{t.methodLabel}</Text>
           <Select<PaymentMethod>
             className="mt-1 w-full"
-            size="large"
+            size="middle"
             value={method ?? undefined}
             placeholder={t.methodPlaceholder}
             onChange={handleMethodChange}
@@ -1410,7 +1401,7 @@ const Subscription: React.FC = () => {
           <Text type="secondary">{t.txLabel}</Text>
           <Input
             className="mt-1"
-            size="large"
+            size="middle"
             value={txId}
             maxLength={30}
             allowClear

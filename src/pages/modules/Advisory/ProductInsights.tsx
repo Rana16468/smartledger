@@ -7,6 +7,7 @@ import React, {
 } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import {
   Button,
   ConfigProvider,
@@ -301,11 +302,11 @@ const T = {
 
 /* ---------- Design tokens: neutral only. Red and blue appear only as small markers ---------- */
 const C = {
-  text: "#171717",
-  sub: "#737373",
-  line: "#e5e5e5",
-  ink: "#171717",
-  mid: "#a3a3a3",
+  text: "var(--app-text)",
+  sub: "var(--app-muted)",
+  line: "var(--app-border)",
+  ink: "var(--app-text)",
+  mid: "var(--app-muted)",
   red: "#c0392b",
   blue: "#2f6fdb",
 };
@@ -419,13 +420,14 @@ const Kpi: React.FC<{
 
 /* ---------- Main ---------- */
 const ProductInsights: React.FC = () => {
+  const { i18n } = useTranslation();
   const navigate = useNavigate();
   const screens = Grid.useBreakpoint();
   const phone = !screens.md; // phones: edge-to-edge, no side margin
   const desktop = !!screens.lg; // desktop: everything fits one screen
   const pad = phone ? 12 : 20;
 
-  const [lang, setLang] = useState<Lang>("bn");
+  const lang: Lang = i18n.resolvedLanguage === "bn" ? "bn" : "en";
   const [days, setDays] = useState(DEFAULT_DAYS);
   const [draftDays, setDraftDays] = useState<number | null>(DEFAULT_DAYS);
   const [data, setData] = useState<Insights | null>(null);
@@ -851,15 +853,6 @@ const ProductInsights: React.FC = () => {
       >
         {!phone && <Text style={{ fontSize: 12.5, color: C.sub }}>{t.rangeLabel}</Text>}
         {daysControl}
-        <Segmented
-          size="small"
-          value={lang}
-          onChange={(v) => setLang(v as Lang)}
-          options={[
-            { label: "বাংলা", value: "bn" },
-            { label: "English", value: "en" },
-          ]}
-        />
         <Dropdown
           disabled={!data}
           trigger={["click"]}
@@ -938,7 +931,7 @@ const ProductInsights: React.FC = () => {
 
   /* ---------- left column: stock health + chart ---------- */
   const tooltipStyle = {
-    background: "#fff",
+    background: "var(--app-surface)",
     border: `1px solid ${C.line}`,
     borderRadius: 6,
     boxShadow: "none",
@@ -1105,8 +1098,8 @@ const ProductInsights: React.FC = () => {
     <ConfigProvider
       theme={{
         token: {
-          colorPrimary: C.ink,
-          colorLink: C.ink,
+          colorPrimary: "#4f46e5",
+          colorLink: "#4f46e5",
           colorLinkHover: C.sub,
           colorBgContainer: "transparent",
           colorText: C.text,
@@ -1126,14 +1119,14 @@ const ProductInsights: React.FC = () => {
             cellPaddingInlineSM: 8,
           },
           Tabs: {
-            inkBarColor: C.ink,
-            itemSelectedColor: C.ink,
-            itemHoverColor: C.ink,
-            itemActiveColor: C.ink,
+            inkBarColor: "#4f46e5",
+            itemSelectedColor: "#4f46e5",
+            itemHoverColor: "#4f46e5",
+            itemActiveColor: "#4f46e5",
             horizontalItemGutter: 24,
             titleFontSizeSM: 13,
           },
-          Segmented: { itemSelectedBg: C.ink, itemSelectedColor: "#fff" },
+          Segmented: { itemSelectedBg: "#4f46e5", itemSelectedColor: "#fff" },
           Button: { defaultShadow: "none", primaryShadow: "none" },
         },
       }}

@@ -17,6 +17,7 @@ import {
 import { CloseOutlined } from "@ant-design/icons";
 import type { Dayjs } from "dayjs";
 import dayjs from "dayjs";
+import { useTranslation } from "react-i18next";
 import { useGetProductQuery } from "../../../redux/features/productApi";
 import { useRecordedInvoicesMutation } from "../../../redux/features/invoicesApi";
 
@@ -119,6 +120,7 @@ const MOBILE_CSS = `
 const AddInvoice = ({ open, onClose }: AddInvoiceProps) => {
   const [form] = Form.useForm<InvoiceFormValues>();
   const { token } = theme.useToken();
+  const { t } = useTranslation();
   const screens = Grid.useBreakpoint();
   // sm (≥576px) এর নিচে হলে ফোন ধরা হবে
   const isMobile = !screens.sm;
@@ -341,13 +343,13 @@ const AddInvoice = ({ open, onClose }: AddInvoiceProps) => {
       }
 
       await createInvoice(payload).unwrap();
-      message.success("Invoice added");
+      message.success(t("Invoice added"));
       handleClose();
     } catch (err) {
       // form validation error হলে antd নিজেই ফিল্ডে এরর দেখাবে
       if ((err as { errorFields?: unknown })?.errorFields) return;
       const apiError = err as { data?: { message?: string } };
-      message.error(apiError?.data?.message || "Failed to add invoice");
+      message.error(apiError?.data?.message || t("Failed to add invoice"));
     }
   };
 
@@ -408,16 +410,16 @@ const AddInvoice = ({ open, onClose }: AddInvoiceProps) => {
 
   const mobileFooter = (
     <div style={{ display: "flex", gap: 10 }}>
-      <Button size="large" onClick={handleClose} style={{ flex: 1 }}>
-        Cancel
+      <Button size="middle" onClick={handleClose} style={{ flex: 1 }}>
+        {t("Cancel")}
       </Button>
       <Button
         type="primary"
-        size="large"
+        size="middle"
         loading={isSubmitting}
         onClick={handleSubmit}
         style={{ flex: 2 }}>
-        Add invoice
+        {t("Add invoice")}
       </Button>
     </div>
   );
@@ -427,12 +429,12 @@ const AddInvoice = ({ open, onClose }: AddInvoiceProps) => {
       {isMobile && <style>{MOBILE_CSS}</style>}
 
       <Modal
-        title="Add invoice"
+        title={t("Add invoice")}
         open={open}
         onOk={handleSubmit}
         onCancel={handleClose}
-        okText="Add invoice"
-        cancelText="Cancel"
+        okText={t("Add invoice")}
+        cancelText={t("Cancel")}
         confirmLoading={isSubmitting}
         destroyOnClose
         maskClosable={false}
@@ -442,24 +444,24 @@ const AddInvoice = ({ open, onClose }: AddInvoiceProps) => {
         <Form<InvoiceFormValues>
           form={form}
           layout="vertical"
-          size="large" // ফোনে ট্যাপ করার জন্য বড় ইনপুট
+          size="middle"
           requiredMark={false}
           initialValues={{ status: "PAID", quentity: 1, date: dayjs() }}>
           <Row gutter={16}>
             <Col xs={24} sm={12}>
-              <Form.Item name="customerName" label="Customer name (optional)">
-                <Input placeholder="John Doe" autoComplete="off" />
+              <Form.Item name="customerName" label={t("Customer name (optional)")}>
+                <Input placeholder={t("Customer name example")} autoComplete="off" />
               </Form.Item>
             </Col>
 
             <Col xs={24} sm={12}>
               <Form.Item
                 name="phone"
-                label="Phone (optional)"
+                label={t("Phone (optional)")}
                 rules={[
                   {
                     pattern: /^\+?\d{10,15}$/,
-                    message: "Enter a valid phone number",
+                    message: t("Enter a valid phone number"),
                   },
                 ]}>
                 <Input
@@ -473,11 +475,11 @@ const AddInvoice = ({ open, onClose }: AddInvoiceProps) => {
 
           {/* ---------- Product picker (প্রোডাক্ট থাকলেই দেখাবে) ---------- */}
           {showProductPicker && (
-            <Form.Item label="Select products (optional)">
+            <Form.Item label={t("Select products (optional)")}>
               <Select<string | null>
                 showSearch
                 value={null}
-                placeholder="Search and add product"
+                placeholder={t("Search and add product")}
                 filterOption={false} // সার্চ সার্ভার থেকে হবে
                 onSearch={setSearchInput}
                 onSelect={handleSelectProduct}
@@ -490,10 +492,10 @@ const AddInvoice = ({ open, onClose }: AddInvoiceProps) => {
                 }
                 notFoundContent={
                   error
-                    ? "Failed to load products"
+                    ? t("Failed to load products")
                     : isFetching
-                      ? "Loading..."
-                      : "No product found"
+                      ? t("Loading...")
+                      : t("No product found")
                 }
                 options={products.map((p) => ({
                   value: p.id,
@@ -520,9 +522,9 @@ const AddInvoice = ({ open, onClose }: AddInvoiceProps) => {
                             fontSize: 13,
                             marginTop: 2,
                           }}>
-                          Price: {p.price} · Available: {p.quantity}
-                          {added ? " · Added" : ""}
-                          {p.quantity <= 0 ? " · Out of stock" : ""}
+                          {t("Price")}: {p.price} · {t("Available")}: {p.quantity}
+                          {added ? ` · ${t("Added")}` : ""}
+                          {p.quantity <= 0 ? ` · ${t("Out of stock")}` : ""}
                         </div>
                       </div>
                     );
@@ -532,10 +534,10 @@ const AddInvoice = ({ open, onClose }: AddInvoiceProps) => {
                     <div style={{ whiteSpace: "normal", padding: "2px 0" }}>
                       <b>{p.productName}</b>
                       <span style={{ color: token.colorTextSecondary }}>
-                        {" → "}Price: {p.price}
-                        {" → "}Available: {p.quantity}
-                        {added ? " (added)" : ""}
-                        {p.quantity <= 0 ? " (out of stock)" : ""}
+                        {" → "}{t("Price")}: {p.price}
+                        {" → "}{t("Available")}: {p.quantity}
+                        {added ? ` (${t("Added")})` : ""}
+                        {p.quantity <= 0 ? ` (${t("Out of stock")})` : ""}
                       </span>
                     </div>
                   );
@@ -598,7 +600,7 @@ const AddInvoice = ({ open, onClose }: AddInvoiceProps) => {
                             size="middle"
                             icon={<CloseOutlined />}
                             onClick={() => handleRemoveProduct(p.id)}
-                            aria-label={`Remove ${p.productName}`}
+                            aria-label={t("Remove {{name}}", { name: p.productName })}
                             style={{ flexShrink: 0, marginTop: -4 }}
                           />
                         )}
@@ -616,7 +618,7 @@ const AddInvoice = ({ open, onClose }: AddInvoiceProps) => {
                           inputMode="decimal"
                           value={p.price}
                           onChange={(v) => handlePriceChange(p.id, v)}
-                          addonBefore="Price"
+                          addonBefore={t("Price")}
                           style={{ width: isMobile ? "100%" : 160 }}
                         />
 
@@ -626,7 +628,7 @@ const AddInvoice = ({ open, onClose }: AddInvoiceProps) => {
                           inputMode="numeric"
                           value={p.quantity}
                           onChange={(v) => handleQuantityChange(p.id, v)}
-                          addonBefore="Qty"
+                          addonBefore={t("Qty")}
                           style={{ width: isMobile ? "100%" : 130 }}
                         />
                       </div>
@@ -637,7 +639,7 @@ const AddInvoice = ({ open, onClose }: AddInvoiceProps) => {
                           danger
                           icon={<CloseOutlined />}
                           onClick={() => handleRemoveProduct(p.id)}
-                          aria-label={`Remove ${p.productName}`}
+                          aria-label={t("Remove {{name}}", { name: p.productName })}
                         />
                       )}
                     </div>
@@ -650,13 +652,13 @@ const AddInvoice = ({ open, onClose }: AddInvoiceProps) => {
           {/* সিলেক্ট করলে অটো বসবে, না করলে হাতে লেখা যাবে */}
           <Form.Item
             name="productName"
-            label="Product name (optional)"
+            label={t("Product name (optional)")}
             extra={
               hasSelection
-                ? "Filled from selected products — you can edit it"
+                ? t("Filled from selected products — you can edit it")
                 : undefined
             }>
-            <Input placeholder="e.g. Laptop, Tablet, Keyboard" />
+            <Input placeholder={t("e.g. Laptop, Tablet, Keyboard")} />
           </Form.Item>
 
           {/* ---------- Date + Status ---------- */}
@@ -664,8 +666,8 @@ const AddInvoice = ({ open, onClose }: AddInvoiceProps) => {
             <Col xs={24} sm={12}>
               <Form.Item
                 name="date"
-                label="Date"
-                rules={[{ required: true, message: "Date is required" }]}>
+                label={t("Date")}
+                rules={[{ required: true, message: t("Date is required") }]}>
                 <DatePicker
                   inputReadOnly // ফোনে কিবোর্ড না উঠে শুধু ক্যালেন্ডার খুলবে
                   style={{ width: "100%" }}
@@ -676,14 +678,14 @@ const AddInvoice = ({ open, onClose }: AddInvoiceProps) => {
             <Col xs={24} sm={12}>
               <Form.Item
                 name="status"
-                label="Status"
-                rules={[{ required: true, message: "Status is required" }]}>
+                label={t("Status")}
+                rules={[{ required: true, message: t("Status is required") }]}>
                 <Select<InvoiceStatus>
                   onChange={handleStatusChange}
                   options={[
-                    { value: "PAID", label: "Paid" },
-                    { value: "UNPAID", label: "Unpaid" },
-                    { value: "REMAINING", label: "Remaining" },
+                    { value: "PAID", label: t("Paid") },
+                    { value: "UNPAID", label: t("Unpaid") },
+                    { value: "REMAINING", label: t("Remaining") },
                   ]}
                 />
               </Form.Item>
@@ -695,9 +697,9 @@ const AddInvoice = ({ open, onClose }: AddInvoiceProps) => {
             <Col xs={24} sm={12}>
               <Form.Item
                 name="quentity"
-                label="Quantity"
-                extra={hasSelection ? "Total of selected products" : undefined}
-                rules={[{ required: true, message: "Quantity is required" }]}>
+                label={t("Quantity")}
+                extra={hasSelection ? t("Total of selected products") : undefined}
+                rules={[{ required: true, message: t("Quantity is required") }]}>
                 {/* প্রোডাক্ট সিলেক্ট থাকলে যোগফল অটো, না থাকলে হাতে দিবে */}
                 <InputNumber
                   min={1}
@@ -714,14 +716,14 @@ const AddInvoice = ({ open, onClose }: AddInvoiceProps) => {
                 <Form.Item
                   name="amount"
                   label={
-                    status === "REMAINING" ? "Paid amount / Total" : "Amount"
+                    status === "REMAINING" ? t("Paid amount / Total") : t("Amount")
                   }
                   extra={
                     hasSelection
-                      ? "Auto-calculated — you can change it"
+                      ? t("Auto-calculated — you can change it")
                       : undefined
                   }
-                  rules={[{ required: true, message: "Amount is required" }]}>
+                  rules={[{ required: true, message: t("Amount is required") }]}>
                   <InputNumber
                     min={0}
                     inputMode="decimal"
@@ -738,18 +740,18 @@ const AddInvoice = ({ open, onClose }: AddInvoiceProps) => {
               <Col xs={24} sm={12}>
                 <Form.Item
                   name="remainingBalnace"
-                  label="Remaining balance"
+                  label={t("Remaining balance")}
                   extra={
                     status === "REMAINING"
-                      ? "যতটা টাকা বাকি থাকবে"
-                      : "মোট যতটা টাকা বাকি"
+                      ? t("Amount remaining")
+                      : t("Total amount still due")
                   }
                   rules={[
                     {
                       required: true,
-                      message: "Remaining balance is required",
+                      message: t("Remaining balance is required"),
                     },
-                    { type: "integer", message: "Enter a whole number" },
+                    { type: "integer", message: t("Enter a whole number") },
                     ({ getFieldValue }) => ({
                       validator(_, value) {
                         const amount = getFieldValue("amount");
@@ -760,7 +762,7 @@ const AddInvoice = ({ open, onClose }: AddInvoiceProps) => {
                           value > amount
                         ) {
                           return Promise.reject(
-                            new Error("Remaining can't be more than amount"),
+                            new Error(t("Remaining can't be more than amount")),
                           );
                         }
                         return Promise.resolve();

@@ -5,6 +5,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Button,
   ConfigProvider,
@@ -94,13 +95,13 @@ const MOBILE_SIDE_PAD = 0;
 /* -------------------------------------------------------------------------- */
 
 const COLORS = {
-  ink: "#111111",
-  text: "#262626",
-  muted: "#737373",
-  border: "#e5e5e5",
-  surface: "#ffffff",
-  subtle: "#fafafa",
-  accent: "#4096ff", // light blue — the only colour in the UI
+  ink: "var(--app-text)",
+  text: "var(--app-text)",
+  muted: "var(--app-muted)",
+  border: "var(--app-border)",
+  surface: "var(--app-surface)",
+  subtle: "var(--app-surface-muted)",
+  accent: "#4f46e5",
 };
 
 const theme = {
@@ -132,7 +133,7 @@ const theme = {
       rowHoverBg: COLORS.subtle,
       cellPaddingBlock: 14,
     },
-    Select: { optionSelectedBg: "#f5f5f5" },
+    Select: { optionSelectedBg: "var(--app-surface-muted)" },
   },
 };
 
@@ -147,11 +148,11 @@ const TYPE_META: Record<
   },
   PAYMENT: {
     label: "Payment",
-    style: { background: "#fff", color: COLORS.ink, border: `1px solid ${COLORS.ink}` },
+    style: { background: COLORS.surface, color: COLORS.ink, border: `1px solid ${COLORS.ink}` },
   },
   RETURN: {
     label: "Return",
-    style: { background: "#f0f0f0", color: COLORS.text, border: `1px solid ${COLORS.border}` },
+    style: { background: COLORS.subtle, color: COLORS.text, border: `1px solid ${COLORS.border}` },
   },
 };
 
@@ -185,13 +186,18 @@ const currentMonthRange = (): [Dayjs, Dayjs] => [
 ];
 
 /** Opens the invoice in a new window; "Save as PDF" in the print dialog downloads it */
-const downloadInvoice = (trx: ITransaction) => {
+const downloadInvoice = (
+  trx: ITransaction,
+  translate: (key: string) => string,
+) => {
   const win = window.open("", "_blank", "width=820,height=950");
   if (!win) {
-    message.error("Pop-up blocked. Allow pop-ups to download the invoice.");
+    message.error(
+      translate("Pop-up blocked. Allow pop-ups to download the invoice."),
+    );
     return;
   }
-  const typeLabel = TYPE_META[trx.type]?.label ?? trx.type;
+  const typeLabel = translate(TYPE_META[trx.type]?.label ?? trx.type);
   const row = (label: string, value: string) =>
     `<tr><td class="l">${label}</td><td>${value}</td></tr>`;
 
@@ -214,7 +220,7 @@ const downloadInvoice = (trx: ITransaction) => {
     .foot{margin-top:48px;text-align:center;color:#9ca3af;font-size:12px}
   </style></head><body>
     <div class="head">
-      <div><h1>INVOICE</h1><div class="muted">${invoiceNo(trx)}</div></div>
+      <div><h1>${translate("INVOICE")}</h1><div class="muted">${invoiceNo(trx)}</div></div>
       <div style="text-align:right">
         <div><b>${typeLabel}</b></div>
         <div class="muted">${fmtDate(trx.date)}</div>
@@ -222,21 +228,21 @@ const downloadInvoice = (trx: ITransaction) => {
     </div>
 
     <div class="box">
-      <h3>Supplier</h3>
+      <h3>${translate("Supplier")}</h3>
       <div><b>${trx.supplier?.name ?? "—"}</b></div>
       <div>${trx.supplier?.companyName ?? ""}</div>
       <div class="muted">${trx.supplier?.phone ?? ""}</div>
     </div>
 
     <table>
-      ${row("Transaction type", typeLabel)}
-      ${row("Payment method", trx.paymentMethod)}
-      ${row("Date", fmtDate(trx.date))}
-      ${row("Note", trx.note ?? "—")}
+      ${row(translate("Transaction type"), typeLabel)}
+      ${row(translate("Payment method"), trx.paymentMethod)}
+      ${row(translate("Date"), fmtDate(trx.date))}
+      ${row(translate("Note"), trx.note ?? "—")}
     </table>
 
-    <div class="total"><span>Total amount</span><b>${money(trx.amount)}</b></div>
-    <div class="foot">Thank you for your business.</div>
+    <div class="total"><span>${translate("Total amount")}</span><b>${money(trx.amount)}</b></div>
+    <div class="foot">${translate("Thank you for your business.")}</div>
     <script>window.onload=()=>setTimeout(()=>window.print(),300)</script>
   </body></html>`);
   win.document.close();
@@ -244,11 +250,11 @@ const downloadInvoice = (trx: ITransaction) => {
 
 /* Shared inline styles */
 const styles: Record<string, React.CSSProperties> = {
-  page: { display: "flex", flexDirection: "column", gap: 20, padding: 24 },
+  page: { display: "flex", flexDirection: "column", gap: 12, padding: 20 },
   pageMobile: { display: "flex", flexDirection: "column", gap: 12, padding: 0 },
   title: {
     margin: 0,
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: 600,
     color: COLORS.ink,
     letterSpacing: "-0.01em",
@@ -256,13 +262,13 @@ const styles: Record<string, React.CSSProperties> = {
   subtitle: { margin: "4px 0 0", fontSize: 13, color: COLORS.muted },
   statsGrid: {
     display: "grid",
-    gap: 12,
+    gap: 8,
   },
   stat: {
     background: COLORS.surface,
     border: `1px solid ${COLORS.border}`,
-    borderRadius: 10,
-    padding: "10px 16px",
+    borderRadius: 8,
+    padding: "8px 12px",
   },
   statLabel: { fontSize: 13, color: COLORS.muted, display: "block" },
   statValue: {
@@ -276,7 +282,7 @@ const styles: Record<string, React.CSSProperties> = {
   card: {
     background: COLORS.surface,
     border: `1px solid ${COLORS.border}`,
-    borderRadius: 10,
+    borderRadius: 8,
   },
   cardMobile: {
     background: COLORS.surface,
@@ -286,10 +292,10 @@ const styles: Record<string, React.CSSProperties> = {
   },
   toolbar: {
     display: "flex",
-    gap: 12,
+    gap: 8,
     flexWrap: "wrap",
     alignItems: "center",
-    padding: 16,
+    padding: 10,
   },
   actionBtn: { width: 32, height: 32, padding: 0 },
   amountCell: { fontVariantNumeric: "tabular-nums", fontWeight: 600, color: COLORS.ink },
@@ -298,10 +304,10 @@ const styles: Record<string, React.CSSProperties> = {
   cardList: { display: "flex", flexDirection: "column" },
   trxCard: {
     borderTop: `1px solid ${COLORS.border}`,
-    padding: "14px 12px",
+    padding: "10px 12px",
     background: COLORS.surface,
   },
-  cardTop: { display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 },
+  cardTop: { display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 },
   cardInvoice: { fontWeight: 600, color: COLORS.accent, fontSize: 15 },
   cardAmount: {
     fontWeight: 700,
@@ -310,15 +316,15 @@ const styles: Record<string, React.CSSProperties> = {
     fontVariantNumeric: "tabular-nums",
     whiteSpace: "nowrap",
   },
-  cardMeta: { display: "flex", flexDirection: "column", gap: 8, marginTop: 12 },
-  cardRow: { display: "flex", justifyContent: "space-between", gap: 16, fontSize: 13 },
+  cardMeta: { display: "flex", flexDirection: "column", gap: 4, marginTop: 8 },
+  cardRow: { display: "flex", justifyContent: "space-between", gap: 8, fontSize: 13 },
   cardLabel: { color: COLORS.muted, flexShrink: 0 },
   cardValue: { textAlign: "right", wordBreak: "break-word" },
   cardActions: {
     display: "flex",
     gap: 8,
-    marginTop: 12,
-    paddingTop: 12,
+    marginTop: 8,
+    paddingTop: 8,
     borderTop: `1px solid ${COLORS.border}`,
   },
 };
@@ -328,6 +334,7 @@ const styles: Record<string, React.CSSProperties> = {
 /* -------------------------------------------------------------------------- */
 
 const ExpensePage = () => {
+  const { t } = useTranslation();
   // phones (< 768px) get cards, everything else gets the table
   const screens = Grid.useBreakpoint();
   const isMobile = screens.md === false;
@@ -427,10 +434,10 @@ const ExpensePage = () => {
     breakdown.find((b) => b.type === t)?._sum?.amount ?? 0;
 
   const stats = [
-    { label: "Total amount", value: summary?.totalAmount ?? 0 },
-    { label: "Payment", value: sumOf("PAYMENT") },
-    { label: "Purchase", value: sumOf("PURCHASE") },
-    { label: "Return", value: sumOf("RETURN") },
+    { label: t("Total amount"), value: summary?.totalAmount ?? 0 },
+    { label: t("Payment"), value: sumOf("PAYMENT") },
+    { label: t("Purchase"), value: sumOf("PURCHASE") },
+    { label: t("Return"), value: sumOf("RETURN") },
   ];
 
   /* -------------------------------- Handlers -------------------------------- */
@@ -441,12 +448,12 @@ const ExpensePage = () => {
     setDeletingId(id);
     try {
       await deleteTransaction(id).unwrap();
-      message.success("Transaction deleted");
+      message.success(t("Transaction deleted"));
       // if the only row of the last page was deleted, go back one page
       if (allTransaction.length === 1 && page > 1) setPage(page - 1);
     } catch (err) {
       message.error(
-        getErrorMessage(err, "Could not delete the transaction. Try again."),
+        getErrorMessage(err, t("Could not delete the transaction. Try again.")),
       );
     } finally {
       setDeletingId(null);
@@ -475,7 +482,7 @@ const ExpensePage = () => {
 
   const renderTypeTag = (v: TrxType) => (
     <Tag style={{ ...styles.tag, ...TYPE_META[v]?.style }}>
-      {TYPE_META[v]?.label ?? v}
+      {t(TYPE_META[v]?.label ?? v)}
     </Tag>
   );
 
@@ -484,10 +491,10 @@ const ExpensePage = () => {
   );
 
   const deleteConfirmProps = (id: string) => ({
-    title: "Delete this transaction?",
-    description: "This can't be undone.",
-    okText: "Delete",
-    cancelText: "Cancel",
+    title: t("Delete this transaction?"),
+    description: t("This can't be undone."),
+    okText: t("Delete"),
+    cancelText: t("Cancel"),
     onConfirm: () => handleDelete(id),
   });
 
@@ -506,15 +513,15 @@ const ExpensePage = () => {
       ),
     },
     {
-      title: "Invoice",
+      title: t("Invoice"),
       key: "invoice",
       width: 140,
       fixed: "left",
       render: (_v, r) => <Text strong>{invoiceNo(r)}</Text>,
     },
-    { title: "Date", dataIndex: "date", key: "date", width: 120, render: fmtDate },
+    { title: t("Date"), dataIndex: "date", key: "date", width: 120, render: fmtDate },
     {
-      title: "Supplier",
+      title: t("Supplier"),
       key: "supplier",
       width: 200,
       render: (_v, r) => (
@@ -528,21 +535,21 @@ const ExpensePage = () => {
       ),
     },
     {
-      title: "Company",
+      title: t("Company"),
       key: "companyName",
       width: 190,
       ellipsis: true,
       render: (_v, r) => r.supplier?.companyName ?? "—",
     },
     {
-      title: "Type",
+      title: t("Type"),
       dataIndex: "type",
       key: "type",
       width: 110,
       render: renderTypeTag,
     },
     {
-      title: "Amount",
+      title: t("Amount"),
       dataIndex: "amount",
       key: "amount",
       align: "right",
@@ -550,7 +557,7 @@ const ExpensePage = () => {
       render: (v: number) => <span style={styles.amountCell}>{money(v)}</span>,
     },
     {
-      title: "Method",
+      title: t("Method"),
       dataIndex: "paymentMethod",
       key: "paymentMethod",
       width: 110,
@@ -558,7 +565,7 @@ const ExpensePage = () => {
     },
     {
       // long notes stay on one line with "..."; hover shows the full note
-      title: "Note",
+      title: t("Note"),
       dataIndex: "note",
       key: "note",
       width: 260,
@@ -582,33 +589,36 @@ const ExpensePage = () => {
         ),
     },
     {
-      title: "Actions",
+      title: t("Actions"),
       key: "actions",
       fixed: "right",
       width: 150,
       align: "center",
       render: (_v, record) => (
         <Space size={8}>
-          <Tooltip title="Download invoice">
+          <Tooltip title={t("Download invoice")}>
             <Button
-              aria-label="Download invoice"
+              size="small"
+              aria-label={t("Download invoice")}
               style={styles.actionBtn}
               icon={<DownloadOutlined />}
-              onClick={() => downloadInvoice(record)}
+              onClick={() => downloadInvoice(record, t)}
             />
           </Tooltip>
-          <Tooltip title="Edit">
+          <Tooltip title={t("Edit")}>
             <Button
-              aria-label="Edit transaction"
+              size="small"
+              aria-label={t("Edit transaction")}
               style={styles.actionBtn}
               icon={<EditOutlined />}
               onClick={() => handleEdit(record)}
             />
           </Tooltip>
           <Popconfirm {...deleteConfirmProps(record.id)}>
-            <Tooltip title="Delete">
+            <Tooltip title={t("Delete")}>
               <Button
-                aria-label="Delete transaction"
+                size="small"
+                aria-label={t("Delete transaction")}
                 style={styles.actionBtn}
                 icon={<DeleteOutlined />}
                 loading={deletingId === record.id}
@@ -637,7 +647,7 @@ const ExpensePage = () => {
 
       <div style={styles.cardMeta}>
         <div style={styles.cardRow}>
-          <span style={styles.cardLabel}>Supplier</span>
+          <span style={styles.cardLabel}>{t("Supplier")}</span>
           <span style={styles.cardValue}>
             <Text strong>{r.supplier?.name ?? "—"}</Text>
             {r.supplier?.phone && (
@@ -646,35 +656,35 @@ const ExpensePage = () => {
           </span>
         </div>
         <div style={styles.cardRow}>
-          <span style={styles.cardLabel}>Company</span>
+          <span style={styles.cardLabel}>{t("Company")}</span>
           <span style={styles.cardValue}>{r.supplier?.companyName ?? "—"}</span>
         </div>
         <div style={styles.cardRow}>
-          <span style={styles.cardLabel}>Date</span>
+          <span style={styles.cardLabel}>{t("Date")}</span>
           <span style={styles.cardValue}>{fmtDate(r.date)}</span>
         </div>
         <div style={styles.cardRow}>
-          <span style={styles.cardLabel}>Method</span>
+          <span style={styles.cardLabel}>{t("Method")}</span>
           <span style={styles.cardValue}>{renderMethodTag(r.paymentMethod)}</span>
         </div>
         {r.note && (
           <div style={styles.cardRow}>
-            <span style={styles.cardLabel}>Note</span>
+            <span style={styles.cardLabel}>{t("Note")}</span>
             <span style={styles.cardValue}>{r.note}</span>
           </div>
         )}
       </div>
 
       <div style={styles.cardActions}>
-        <Button block icon={<DownloadOutlined />} onClick={() => downloadInvoice(r)}>
-          Invoice
+        <Button size="middle" block icon={<DownloadOutlined />} onClick={() => downloadInvoice(r, t)}>
+          {t("Invoice")}
         </Button>
-        <Button block icon={<EditOutlined />} onClick={() => handleEdit(r)}>
-          Edit
+        <Button size="middle" block icon={<EditOutlined />} onClick={() => handleEdit(r)}>
+          {t("Edit")}
         </Button>
         <Popconfirm {...deleteConfirmProps(r.id)}>
-          <Button block icon={<DeleteOutlined />} loading={deletingId === r.id}>
-            Delete
+          <Button size="middle" block icon={<DeleteOutlined />} loading={deletingId === r.id}>
+            {t("Delete")}
           </Button>
         </Popconfirm>
       </div>
@@ -685,9 +695,10 @@ const ExpensePage = () => {
 
   const searchField = (
     <Input
+      size={isMobile ? "middle" : "small"}
       allowClear
       prefix={<SearchOutlined style={{ color: COLORS.muted }} />}
-      placeholder="Search supplier, company, phone"
+      placeholder={t("Search supplier, company, phone")}
       style={{ width: isMobile ? "100%" : 280 }}
       value={searchInput}
       onChange={(e) => setSearchInput(e.target.value)}
@@ -696,8 +707,9 @@ const ExpensePage = () => {
 
   const typeField = (
     <Select<TrxType>
+      size={isMobile ? "middle" : "small"}
       allowClear
-      placeholder="All types"
+      placeholder={t("All types")}
       style={{ width: isMobile ? "100%" : 150 }}
       value={type}
       onChange={(v) => {
@@ -706,7 +718,7 @@ const ExpensePage = () => {
       }}
       options={(Object.keys(TYPE_META) as TrxType[]).map((k) => ({
         value: k,
-        label: TYPE_META[k].label,
+        label: t(TYPE_META[k].label),
       }))}
     />
   );
@@ -719,11 +731,11 @@ const ExpensePage = () => {
         width: isMobile ? "100%" : undefined,
         marginLeft: isMobile ? 0 : "auto",
       }}>
-      <Button icon={<ReloadOutlined />} onClick={resetFilters} block={isMobile}>
-        Reset
+      <Button size={isMobile ? "middle" : "small"} icon={<ReloadOutlined />} onClick={resetFilters} block={isMobile}>
+        {t("Reset")}
       </Button>
-      <Button onClick={() => refetch()} block={isMobile}>
-        Refresh
+      <Button size={isMobile ? "middle" : "small"} onClick={() => refetch()} block={isMobile}>
+        {t("Refresh")}
       </Button>
     </div>
   );
@@ -775,9 +787,9 @@ const ExpensePage = () => {
             flex: "none",
             ...(isMobile ? { padding: "12px 12px 0" } : {}),
           }}>
-          <h1 style={styles.title}>Expenses</h1>
+          <h1 style={styles.title}>{t("Expenses")}</h1>
           <p style={styles.subtitle}>
-            Supplier purchases, payments and returns for the selected period.
+            {t("Supplier purchases, payments and returns for the selected period.")}
           </p>
         </div>
 
@@ -840,8 +852,9 @@ const ExpensePage = () => {
                   gap: 10,
                 }}>
                 <DatePicker
+                  size="middle"
                   inputReadOnly
-                  placeholder="From date"
+                  placeholder={t("From date")}
                   format="DD MMM YY"
                   style={{ width: "100%" }}
                   value={startDate}
@@ -849,8 +862,9 @@ const ExpensePage = () => {
                   onChange={setStart}
                 />
                 <DatePicker
+                  size="middle"
                   inputReadOnly
-                  placeholder="To date"
+                  placeholder={t("To date")}
                   format="DD MMM YY"
                   style={{ width: "100%" }}
                   value={endDate}
@@ -865,6 +879,7 @@ const ExpensePage = () => {
               {searchField}
               {typeField}
               <RangePicker
+                size="small"
                 value={range as any}
                 onChange={(v) => {
                   setRange(v as TDateRange);
@@ -879,7 +894,7 @@ const ExpensePage = () => {
             <Spin spinning={isLoading || isFetching}>
               <div style={styles.cardList}>
                 {allTransaction.length === 0 && !isLoading ? (
-                  <Empty description="No transactions match these filters." />
+                  <Empty description={t("No transactions match these filters.")} />
                 ) : (
                   allTransaction.map(renderCard)
                 )}
@@ -918,7 +933,7 @@ const ExpensePage = () => {
                   dataSource={allTransaction}
                   loading={isLoading || isFetching}
                   scroll={{ x: tableWidth }}
-                  locale={{ emptyText: "No transactions match these filters." }}
+                  locale={{ emptyText: t("No transactions match these filters.") }}
                   pagination={false}
                 />
               </div>
@@ -936,11 +951,12 @@ const ExpensePage = () => {
                 }}>
                 <Text type="secondary" style={{ fontSize: 12 }}>
                   {meta?.total
-                    ? `${((meta.page ?? page) - 1) * PAGE_SIZE + 1}–${Math.min(
-                        (meta.page ?? page) * PAGE_SIZE,
-                        meta.total,
-                      )} of ${meta.total}`
-                    : "0 transactions"}
+                    ? t("{{from}}–{{to}} of {{count}}", {
+                        from: ((meta.page ?? page) - 1) * PAGE_SIZE + 1,
+                        to: Math.min((meta.page ?? page) * PAGE_SIZE, meta.total),
+                        count: meta.total,
+                      })
+                    : t("0 transactions")}
                 </Text>
                 <Pagination
                   size="small"

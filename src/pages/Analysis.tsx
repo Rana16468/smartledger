@@ -32,6 +32,7 @@ import {
   WhatsAppOutlined,
 } from "@ant-design/icons";
 import dayjs, { Dayjs } from "dayjs";
+import { useTranslation } from "react-i18next";
 import {
   Bar,
   BarChart,
@@ -230,7 +231,7 @@ const CATEGORY_COLORS = [
 ];
 
 /** Turns any RTK Query / network error into a message a shopkeeper can read. */
-const getErrorMessage = (error: unknown): string => {
+const getErrorMessage = (error: unknown, translate: (key: string) => string): string => {
   const e = error as {
     status?: number | string;
     data?: { message?: string };
@@ -239,19 +240,19 @@ const getErrorMessage = (error: unknown): string => {
   };
   if (e?.data?.message) return e.data.message;
   if (e?.status === "FETCH_ERROR") {
-    return "Cannot reach the server. Please check your internet connection and try again.";
+    return translate("Cannot reach the server. Please check your internet connection and try again.");
   }
   if (e?.status === "TIMEOUT_ERROR")
-    return "The server took too long to answer. Please try again.";
+    return translate("The server took too long to answer. Please try again.");
   if (e?.status === 401)
-    return "Your session has expired. Please log in again.";
+    return translate("Your session has expired. Please log in again.");
   if (e?.status === 403)
-    return "You do not have permission to see this information.";
-  if (e?.status === 404) return "This information could not be found.";
+    return translate("You do not have permission to see this information.");
+  if (e?.status === 404) return translate("This information could not be found.");
   if (typeof e?.status === "number" && e.status >= 500) {
-    return "Something went wrong on our server. Please try again in a moment.";
+    return translate("Something went wrong on our server. Please try again in a moment.");
   }
-  return e?.error ?? e?.message ?? "Something went wrong. Please try again.";
+  return e?.error ?? e?.message ?? translate("Something went wrong. Please try again.");
 };
 
 const getPresets = (): { label: string; value: [Dayjs, Dayjs] }[] => [
@@ -396,11 +397,12 @@ const Panel = ({
   children: ReactNode;
 }) => {
   const lay = useLay();
+  const { t } = useTranslation();
   if (lay.phone) {
     return (
       <Card
         size="small"
-        title={title}
+        title={typeof title === "string" ? t(title) : title}
         style={bleed}
         styles={{
           header: { padding: `0 ${SIDE}px` },
@@ -416,7 +418,11 @@ const Panel = ({
     );
   }
   return (
-    <Card size="small" title={title} extra={extra} style={{ height: "100%" }}>
+    <Card
+      size="small"
+      title={typeof title === "string" ? t(title) : title}
+      extra={extra}
+      style={{ height: "100%" }}>
       {children}
     </Card>
   );
@@ -434,16 +440,17 @@ const SectionError = ({
   onRetry: () => void;
 }) => {
   const lay = useLay();
+  const { t } = useTranslation();
   return (
     <Alert
       type="error"
       showIcon
       style={lay.phone ? bleed : undefined}
-      message="Could not load this part"
-      description={getErrorMessage(error)}
+      message={t("Could not load this part")}
+      description={getErrorMessage(error, t)}
       action={
         <Button size="small" icon={<ReloadOutlined />} onClick={onRetry}>
-          Try again
+          {t("Try again")}
         </Button>
       }
     />
@@ -460,6 +467,7 @@ const NoteBox = ({
 }) => {
   const { token } = theme.useToken();
   const lay = useLay();
+  const { t } = useTranslation();
   const accent =
     type === "error"
       ? token.colorError
@@ -495,6 +503,7 @@ const TabIntro = ({
   end?: string | null;
 }) => {
   const { token } = theme.useToken();
+  const { t } = useTranslation();
   const lay = useLay();
   return (
     <div
@@ -510,16 +519,19 @@ const TabIntro = ({
           gap: 8,
         }}>
         <Typography.Title level={5} style={{ margin: 0 }}>
-          {title}
+          {t(title)}
         </Typography.Title>
         {(start || end) && (
           <Tag bordered={false}>
-            {fmtDate(start)} to {fmtDate(end)}
+            {t("{{start}} to {{end}}", {
+              start: fmtDate(start),
+              end: fmtDate(end),
+            })}
           </Tag>
         )}
       </div>
       <div style={{ color: token.colorTextSecondary, fontSize: 13 }}>
-        {text}
+        {t(text)}
       </div>
     </div>
   );
@@ -545,6 +557,7 @@ const Stat = ({
 }) => {
   const { token } = theme.useToken();
   const lay = useLay();
+  const { t } = useTranslation();
   const p = lay.phone;
   // শুধু সমস্যা (লাল) চিহ্নিত করতে রং; বাকি সব সাদা-কালো
   const alert = mark || color === token.colorError;
@@ -570,9 +583,9 @@ const Stat = ({
           color: token.colorTextSecondary,
           fontSize: p ? 12 : 13,
         }}>
-        {label}
+        {t(label)}
         {help && (
-          <AntTooltip title={help}>
+          <AntTooltip title={help ? t(help) : undefined}>
             <QuestionCircleOutlined style={{ fontSize: 12, cursor: "help" }} />
           </AntTooltip>
         )}
@@ -597,7 +610,7 @@ const Stat = ({
       )}
       {sub && (
         <div style={{ color: token.colorTextTertiary, fontSize: 12 }}>
-          {sub}
+          {t(sub)}
         </div>
       )}
     </div>
@@ -616,6 +629,7 @@ const LegendRow = ({
   help?: string;
 }) => {
   const { token } = theme.useToken();
+  const { t } = useTranslation();
   return (
     <div>
       <div
@@ -629,7 +643,7 @@ const LegendRow = ({
             flexShrink: 0,
           }}
         />
-        <span style={{ flex: 1 }}>{label}</span>
+        <span style={{ flex: 1 }}>{t(label)}</span>
         <span style={{ fontWeight: 600 }}>{value}</span>
       </div>
       {help && (
@@ -639,7 +653,7 @@ const LegendRow = ({
             color: token.colorTextTertiary,
             fontSize: 12,
           }}>
-          {help}
+          {t(help)}
         </div>
       )}
     </div>
@@ -657,10 +671,11 @@ const Term = ({
   color?: string;
 }) => {
   const { token } = theme.useToken();
+  const { t } = useTranslation();
   return (
     <div style={{ minWidth: 90 }}>
       <div style={{ fontSize: 12, color: token.colorTextSecondary }}>
-        {label}
+        {t(label)}
       </div>
       <div
         style={{
@@ -693,6 +708,7 @@ const Equation = ({
 }) => {
   const { token } = theme.useToken();
   const lay = useLay();
+  const { t } = useTranslation();
   const sign = { fontSize: 20, color: token.colorTextTertiary };
   return (
     <Card
@@ -705,7 +721,7 @@ const Equation = ({
           color: token.colorTextTertiary,
           marginBottom: 8,
         }}>
-        {title}
+        {t(title)}
       </div>
       <div
         style={{
@@ -757,12 +773,11 @@ const DonutChart = ({
   height?: number;
 }) => {
   const { token } = theme.useToken();
+  const { t } = useTranslation();
   const total = data.reduce((s, d) => s + d.value, 0);
 
   if (total === 0) {
-    return (
-      <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={emptyText} />
-    );
+    return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t(emptyText)} />;
   }
 
   return (
@@ -802,7 +817,7 @@ const DonutChart = ({
           {centerTop}
         </div>
         <div style={{ fontSize: 12, color: token.colorTextSecondary }}>
-          {centerBottom}
+          {t(centerBottom)}
         </div>
       </div>
     </div>
@@ -896,6 +911,7 @@ const BarsChart = ({
 /** Ring that shows how much of the target is done. */
 const GoalRing = ({ percent, color }: { percent: number; color: string }) => {
   const { token } = theme.useToken();
+  const { t } = useTranslation();
   const capped = Math.min(Math.max(percent, 0), 100);
   return (
     <div
@@ -928,7 +944,7 @@ const GoalRing = ({ percent, color }: { percent: number; color: string }) => {
           {percent}%
         </div>
         <div style={{ fontSize: 12, color: token.colorTextSecondary }}>
-          of target
+          {t("of target")}
         </div>
       </div>
     </div>
@@ -940,6 +956,7 @@ const GoalRing = ({ percent, color }: { percent: number; color: string }) => {
 /* -------------------------------------------------------------------------- */
 
 const AnalysisContent = () => {
+  const { t } = useTranslation();
   const { token } = theme.useToken();
   const screens = useBreakpoint();
   const lay: Lay = { phone: !screens.md, stack: !screens.lg };
@@ -953,6 +970,10 @@ const AnalysisContent = () => {
   ]);
   const startDate = range[0].format("YYYY-MM-DD");
   const endDate = range[1].format("YYYY-MM-DD");
+  const presets = getPresets().map((preset) => ({
+    ...preset,
+    label: t(preset.label),
+  }));
 
   const [activeTab, setActiveTab] = useState("summary");
   // a tab loads its own data only after the first visit
@@ -1038,34 +1059,34 @@ const AnalysisContent = () => {
     { label: string; color: string; tag: string; help: string }
   > = {
     CRITICAL: {
-      label: "Order now",
+      label: t("Order now"),
       color: token.colorError,
       tag: "error",
-      help: "Will run out in 7 days or less",
+      help: t("Will run out in 7 days or less"),
     },
     LOW: {
-      label: "Running low",
+      label: t("Running low"),
       color: token.colorWarning,
       tag: "warning",
-      help: "Will run out in 15 days or less",
+      help: t("Will run out in 15 days or less"),
     },
     SLOW: {
-      label: "Selling slowly",
+      label: t("Selling slowly"),
       color: "#1677ff",
       tag: "blue",
-      help: "Here for 30+ days and less than 40% sold",
+      help: t("Here for 30+ days and less than 40% sold"),
     },
     HEALTHY: {
-      label: "Healthy",
+      label: t("Healthy"),
       color: token.colorSuccess,
       tag: "success",
-      help: "Enough stock and selling fine",
+      help: t("Enough stock and selling fine"),
     },
     OUT_OF_STOCK: {
-      label: "Sold out",
+      label: t("Sold out"),
       color: token.colorTextQuaternary,
       tag: "default",
-      help: "Nothing left of this batch",
+      help: t("Nothing left of this batch"),
     },
   };
 
@@ -1076,73 +1097,89 @@ const AnalysisContent = () => {
   if (st && st.critical > 0) {
     notes.push({
       type: "error",
-      text: `${st.critical} product ${plural(st.critical, "batch", "batches")} will run out within 7 days. Order now.`,
+      text: t("{{count}} product {{batch}} will run out within 7 days. Order now.", {
+        count: st.critical,
+        batch: plural(st.critical, "batch", "batches"),
+      }),
     });
   }
   if (st && st.low > 0) {
     notes.push({
       type: "warning",
-      text: `${st.low} product ${plural(st.low, "batch", "batches")} will run out within 15 days. Plan your next order.`,
+      text: t("{{count}} product {{batch}} will run out within 15 days. Plan your next order.", {
+        count: st.low,
+        batch: plural(st.low, "batch", "batches"),
+      }),
     });
   }
   if (st && st.slow > 0) {
     notes.push({
       type: "warning",
-      text: `${st.slow} product ${plural(st.slow, "batch is", "batches are")} selling slowly. ${money(st.slowStockValue)} of your money is stuck in them.`,
+      text: t("{{count}} product {{batch}} selling slowly. {{amount}} of your money is stuck in them.", {
+        count: st.slow,
+        batch: plural(st.slow, "batch is", "batches are"),
+        amount: money(st.slowStockValue),
+      }),
     });
   }
   if (du && du.days30plus > 0) {
     notes.push({
       type: "error",
-      text: `${money(du.days30plus)} has been unpaid for more than 30 days. Call those customers first.`,
+      text: t("{{amount}} has been unpaid for more than 30 days. Call those customers first.", {
+        amount: money(du.days30plus),
+      }),
     });
   }
   if (du && du.days8to30 > 0) {
     notes.push({
       type: "warning",
-      text: `${money(du.days8to30)} is unpaid for 8 to 30 days. Send those customers a reminder.`,
+      text: t("{{amount}} is unpaid for 8 to 30 days. Send those customers a reminder.", {
+        amount: money(du.days8to30),
+      }),
     });
   }
   if (cs && cs.netCash < 0) {
     notes.push({
       type: "error",
-      text: `You spent ${money(Math.abs(cs.netCash))} more than you received in this period. Check your expenses and supplier payments.`,
+      text: t("You spent {{amount}} more than you received in this period. Check your expenses and supplier payments.", {
+        amount: money(Math.abs(cs.netCash)),
+      }),
     });
   }
   if (ov?.autoTarget && ov.autoTarget.onTrack === false) {
     notes.push({
       type: "warning",
-      text: "Your sales are behind the pace needed to match the earlier period.",
+      text: t("Your sales are behind the pace needed to match the earlier period."),
     });
   }
 
   /* ---------------------------------- chart data ---------------------------------- */
   const cashBars: Slice[] = cash
     ? [
-        { name: "Sales", value: cash.sales, color: "#1677ff" },
+        { name: t("Sales"), value: cash.sales, color: token.colorPrimary },
         {
-          name: "Not paid yet",
+          name: t("Not paid yet"),
           value: cash.dueCreated,
           color: token.colorWarning,
         },
         {
-          name: "Cash received",
+          name: t("Cash received"),
           value: cash.cashIn,
           color: token.colorSuccess,
         },
-        { name: "Expenses", value: cash.expenses, color: "#eb2f96" },
+        { name: t("Expenses"), value: cash.expenses, color: token.colorWarning },
         {
-          name: "Paid to suppliers",
+          name: t("Paid to suppliers"),
           value: cash.supplierPayments,
           color: "#fa541c",
         },
         {
-          name: "Total cash out",
+          name: t("Total cash out"),
           value: cash.cashOut,
           color: token.colorError,
         },
         {
-          name: "Net cash",
+          name: t("Net cash"),
           value: cash.netCash,
           color: cash.netCash >= 0 ? token.colorSuccess : token.colorError,
         },
@@ -1188,17 +1225,17 @@ const AnalysisContent = () => {
   const agingBars: Slice[] = dueData
     ? [
         {
-          name: "0 – 7 days",
+          name: t("0–7 days"),
           value: dueData.summary.days0to7,
           color: token.colorSuccess,
         },
         {
-          name: "8 – 30 days",
+          name: t("8–30 days"),
           value: dueData.summary.days8to30,
           color: token.colorWarning,
         },
         {
-          name: "30+ days",
+          name: t("30+ days"),
           value: dueData.summary.days30plus,
           color: token.colorError,
         },
@@ -1218,7 +1255,7 @@ const AnalysisContent = () => {
 
   const stockColumns: ColumnsType<StockItem> = [
     {
-      title: "Product",
+      title: t("Product"),
       key: "product",
       width: 220,
       fixed: pinLeft,
@@ -1231,14 +1268,17 @@ const AnalysisContent = () => {
               fontSize: 12,
               lineHeight: 1.3,
             }}>
-            Bought {fmtDate(r.batchDate)} · {r.ageDays}{" "}
-            {plural(r.ageDays, "day", "days")} ago
+            {t("Bought {{date}} · {{age}} {{unit}} ago", {
+              date: fmtDate(r.batchDate),
+              age: r.ageDays,
+              unit: t(plural(r.ageDays, "day", "days")),
+            })}
           </div>
         </div>
       ),
     },
     {
-      title: "Status",
+      title: t("Status"),
       dataIndex: "status",
       key: "status",
       width: 125,
@@ -1249,21 +1289,21 @@ const AnalysisContent = () => {
       ),
     },
     {
-      title: "Bought",
+      title: t("Bought"),
       dataIndex: "quantity",
       key: "quantity",
       align: "right",
       width: 80,
     },
     {
-      title: "Sold",
+      title: t("Sold"),
       dataIndex: "sold",
       key: "sold",
       align: "right",
       width: 70,
     },
     {
-      title: "In stock",
+      title: t("In stock"),
       dataIndex: "stock",
       key: "stock",
       align: "right",
@@ -1271,7 +1311,7 @@ const AnalysisContent = () => {
       render: (v: number) => <span style={{ fontWeight: 600 }}>{v}</span>,
     },
     {
-      title: "Sold %",
+      title: t("Sold %"),
       dataIndex: "sellThroughPercent",
       key: "sellThroughPercent",
       width: 140,
@@ -1284,15 +1324,15 @@ const AnalysisContent = () => {
       ),
     },
     {
-      title: "Selling speed",
+      title: t("Selling speed"),
       dataIndex: "dailyRate",
       key: "dailyRate",
       align: "right",
       width: 120,
-      render: (v: number) => `${v} per day`,
+      render: (v: number) => t("{{count}} per day", { count: v }),
     },
     {
-      title: "Will last",
+      title: t("Will last"),
       dataIndex: "runwayDays",
       key: "runwayDays",
       align: "right",
@@ -1301,13 +1341,13 @@ const AnalysisContent = () => {
         const c = runwayColor(r.status);
         return (
           <span style={{ color: c, fontWeight: c ? 700 : 400 }}>
-            {v === null ? "Not sold yet" : `${Math.round(v)} days`}
+            {v === null ? t("Not sold yet") : t("{{count}} days", { count: Math.round(v) })}
           </span>
         );
       },
     },
     {
-      title: "Buying price",
+      title: t("Buying price"),
       dataIndex: "price",
       key: "price",
       align: "right",
@@ -1315,7 +1355,7 @@ const AnalysisContent = () => {
       render: (v: number) => money(v),
     },
     {
-      title: "Stock value",
+      title: t("Stock value"),
       dataIndex: "stockValue",
       key: "stockValue",
       align: "right",
@@ -1347,14 +1387,14 @@ const AnalysisContent = () => {
 
   const dueColumns: ColumnsType<DueCustomer> = [
     {
-      title: "Customer",
+      title: t("Customer"),
       key: "customer",
       width: 200,
       fixed: pinLeft,
       render: (_v, r) => (
         <div>
           <div style={{ fontWeight: 500, lineHeight: 1.3 }}>
-            {r.customerName ?? "Unnamed customer"}
+            {r.customerName ?? t("Unnamed customer")}
           </div>
           <div
             style={{
@@ -1362,13 +1402,13 @@ const AnalysisContent = () => {
               fontSize: 12,
               lineHeight: 1.3,
             }}>
-            {r.phone ?? "No phone number"}
+            {r.phone ?? t("No phone number")}
           </div>
         </div>
       ),
     },
     {
-      title: "Total owed",
+      title: t("Total owed"),
       dataIndex: "totalDue",
       key: "totalDue",
       align: "right",
@@ -1380,7 +1420,7 @@ const AnalysisContent = () => {
       ),
     },
     {
-      title: "0–7 days",
+      title: t("0–7 days"),
       dataIndex: "days0to7",
       key: "days0to7",
       align: "right",
@@ -1388,7 +1428,7 @@ const AnalysisContent = () => {
       render: (v: number) => bucket(v, token.colorSuccess),
     },
     {
-      title: "8–30 days",
+      title: t("8–30 days"),
       dataIndex: "days8to30",
       key: "days8to30",
       align: "right",
@@ -1396,7 +1436,7 @@ const AnalysisContent = () => {
       render: (v: number) => bucket(v, token.colorWarning),
     },
     {
-      title: "30+ days",
+      title: t("30+ days"),
       dataIndex: "days30plus",
       key: "days30plus",
       align: "right",
@@ -1404,14 +1444,14 @@ const AnalysisContent = () => {
       render: (v: number) => bucket(v, token.colorError),
     },
     {
-      title: "Invoices",
+      title: t("Invoices"),
       dataIndex: "invoiceCount",
       key: "invoiceCount",
       align: "right",
       width: 85,
     },
     {
-      title: "Oldest unpaid invoice",
+      title: t("Oldest unpaid invoice"),
       key: "oldest",
       width: 185,
       render: (_v, r) => (
@@ -1424,13 +1464,16 @@ const AnalysisContent = () => {
                 ? "error"
                 : r.oldestAgeDays > 7 ? "warning" : "success"
             }>
-            {r.oldestAgeDays} {plural(r.oldestAgeDays, "day", "days")}
+            {t("{{count}} {{unit}}", {
+              count: r.oldestAgeDays,
+              unit: t(plural(r.oldestAgeDays, "day", "days")),
+            })}
           </Tag>
         </div>
       ),
     },
     {
-      title: "Contact",
+      title: t("Contact"),
       key: "contact",
       width: 200,
       render: (_v, r) =>
@@ -1440,16 +1483,16 @@ const AnalysisContent = () => {
               size="small"
               icon={<PhoneOutlined />}
               href={`tel:${r.phone}`}>
-              Call
+              {t("Call")}
             </Button>
-            <AntTooltip title={`WhatsApp number: ${r.whatsappNumber}`}>
+            <AntTooltip title={t("WhatsApp number: {{number}}", { number: r.whatsappNumber })}>
               <Button
                 size="small"
                 icon={<WhatsAppOutlined />}
                 href={`https://wa.me/${r.whatsappNumber}`}
                 target="_blank"
                 rel="noreferrer">
-                WhatsApp
+                {t("WhatsApp")}
               </Button>
             </AntTooltip>
           </div>
@@ -1462,13 +1505,13 @@ const AnalysisContent = () => {
   const totalExpenses = cash?.expenses ?? 0;
   const categoryColumns: ColumnsType<CashCategory> = [
     {
-      title: "Category",
+      title: t("Category"),
       dataIndex: "category",
       key: "category",
       render: (c: string) => prettify(c),
     },
     {
-      title: "Spent",
+      title: t("Spent"),
       dataIndex: "amount",
       key: "amount",
       align: "right",
@@ -1476,7 +1519,7 @@ const AnalysisContent = () => {
       render: (v: number) => money(v),
     },
     {
-      title: "Share of all expenses",
+      title: t("Share of all expenses"),
       key: "share",
       width: 200,
       render: (_v, r) => (
@@ -1504,7 +1547,16 @@ const AnalysisContent = () => {
     size: "small" as const,
     showSizeChanger: false,
     showTotal: (total: number, r: [number, number]) =>
-      `${r[0]}-${r[1]} of ${total} ${noun}${meta ? ` · page ${meta.page} of ${meta.totalPage}` : ""}`,
+      t("{{from}}–{{to}} of {{total}} {{noun}}{{pageText}}", {
+        from: r[0],
+        to: r[1],
+        total,
+        noun: t(noun),
+        pageText: meta ? t(" · page {{page}} of {{totalPages}}", {
+          page: meta.page,
+          totalPages: meta.totalPage,
+        }) : "",
+      }),
     onChange,
   });
 
@@ -1528,7 +1580,12 @@ const AnalysisContent = () => {
         />
         <div style={{ marginTop: 4 }}>
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            Page {meta.page} of {meta.totalPage} · {meta.total} {noun}
+            {t("Page {{page}} of {{totalPages}} · {{count}} {{noun}}", {
+              page: meta.page,
+              totalPages: meta.totalPage,
+              count: meta.total,
+              noun: t(noun),
+            })}
           </Typography.Text>
         </div>
       </div>
@@ -1538,7 +1595,7 @@ const AnalysisContent = () => {
   const kv = (label: string, value: ReactNode) => (
     <div style={{ minWidth: 0 }}>
       <div style={{ fontSize: 12, color: token.colorTextSecondary }}>
-        {label}
+        {t(label)}
       </div>
       <div style={{ fontWeight: 500, fontSize: 14 }}>{value}</div>
     </div>
@@ -1557,7 +1614,7 @@ const AnalysisContent = () => {
     items.length === 0 ? (
       <Empty
         image={Empty.PRESENTED_IMAGE_SIMPLE}
-        description="No products match this filter"
+        description={t("No products match this filter")}
       />
     ) : (
       <div
@@ -1593,8 +1650,11 @@ const AnalysisContent = () => {
                   {r.productName}
                 </div>
                 <div style={{ color: token.colorTextTertiary, fontSize: 12 }}>
-                  Bought {fmtDate(r.batchDate)} · {r.ageDays}{" "}
-                  {plural(r.ageDays, "day", "days")} ago
+                  {t("Bought {{date}} · {{age}} {{unit}} ago", {
+                    date: fmtDate(r.batchDate),
+                    age: r.ageDays,
+                    unit: t(plural(r.ageDays, "day", "days")),
+                  })}
                 </div>
               </div>
               <Tag color={STATUS[r.status].tag} style={{ marginInlineEnd: 0 }}>
@@ -1603,15 +1663,15 @@ const AnalysisContent = () => {
             </div>
 
             <div style={{ ...grayBox, gridTemplateColumns: "1fr 1fr 1fr" }}>
-              {kv("Bought", r.quantity)}
-              {kv("Sold", r.sold)}
-              {kv("In stock", <b>{r.stock}</b>)}
+              {kv(t("Bought"), r.quantity)}
+              {kv(t("Sold"), r.sold)}
+              {kv(t("In stock"), <b>{r.stock}</b>)}
             </div>
 
             <div style={{ marginTop: 8 }}>
               <div
                 style={{ fontSize: 12, color: token.colorTextSecondary }}>
-                Sold %
+                {t("Sold %")}
               </div>
               <Progress
                 size="small"
@@ -1627,7 +1687,7 @@ const AnalysisContent = () => {
                 gap: 8,
                 marginTop: 4,
               }}>
-              {kv("Selling speed", `${r.dailyRate} per day`)}
+              {kv(t("Selling speed"), t("{{count}} per day", { count: r.dailyRate }))}
               {kv(
                 "Will last",
                 <span
@@ -1636,12 +1696,12 @@ const AnalysisContent = () => {
                     fontWeight: runwayColor(r.status) ? 700 : 500,
                   }}>
                   {r.runwayDays === null
-                    ? "Not sold yet"
-                    : `${Math.round(r.runwayDays)} days`}
+                    ? t("Not sold yet")
+                    : t("{{count}} days", { count: Math.round(r.runwayDays) })}
                 </span>,
               )}
-              {kv("Buying price", money(r.price))}
-              {kv("Stock value", money(r.stockValue))}
+              {kv(t("Buying price"), money(r.price))}
+              {kv(t("Stock value"), money(r.stockValue))}
             </div>
           </div>
         ))}
@@ -1652,7 +1712,7 @@ const AnalysisContent = () => {
     items.length === 0 ? (
       <Empty
         image={Empty.PRESENTED_IMAGE_SIMPLE}
-        description="No customer dues found"
+        description={t("No customer dues found")}
       />
     ) : (
       <div
@@ -1681,15 +1741,15 @@ const AnalysisContent = () => {
                     fontSize: 15,
                     wordBreak: "break-word",
                   }}>
-                  {r.customerName ?? "Unnamed customer"}
+                  {r.customerName ?? t("Unnamed customer")}
                 </div>
                 <div style={{ color: token.colorTextTertiary, fontSize: 12 }}>
-                  {r.phone ?? "No phone number"}
+                  {r.phone ?? t("No phone number")}
                 </div>
               </div>
               <div style={{ textAlign: "right", flexShrink: 0 }}>
                 <div style={{ fontSize: 12, color: token.colorTextSecondary }}>
-                  Total owed
+                  {t("Total owed")}
                 </div>
                 <div
                   style={{
@@ -1703,9 +1763,9 @@ const AnalysisContent = () => {
             </div>
 
             <div style={{ ...grayBox, gridTemplateColumns: "1fr 1fr 1fr" }}>
-              {kv("0–7 days", bucket(r.days0to7, token.colorSuccess))}
-              {kv("8–30 days", bucket(r.days8to30, token.colorWarning))}
-              {kv("30+ days", bucket(r.days30plus, token.colorError))}
+              {kv(t("0–7 days"), bucket(r.days0to7, token.colorSuccess))}
+              {kv(t("8–30 days"), bucket(r.days8to30, token.colorWarning))}
+              {kv(t("30+ days"), bucket(r.days30plus, token.colorError))}
             </div>
 
             <div
@@ -1718,8 +1778,11 @@ const AnalysisContent = () => {
                 fontSize: 13,
               }}>
               <span style={{ color: token.colorTextSecondary }}>
-                {r.invoiceCount} {plural(r.invoiceCount, "invoice", "invoices")}{" "}
-                · oldest {fmtDate(r.oldestDate)}
+                {t("{{count}} {{unit}} · oldest {{date}}", {
+                  count: r.invoiceCount,
+                  unit: t(plural(r.invoiceCount, "invoice", "invoices")),
+                  date: fmtDate(r.oldestDate),
+                })}
               </span>
               <Tag
                 style={{ marginInlineEnd: 0 }}
@@ -1728,7 +1791,10 @@ const AnalysisContent = () => {
                     ? "error"
                     : r.oldestAgeDays > 7 ? "warning" : "success"
                 }>
-                {r.oldestAgeDays} {plural(r.oldestAgeDays, "day", "days")}
+                {t("{{count}} {{unit}}", {
+                  count: r.oldestAgeDays,
+                  unit: t(plural(r.oldestAgeDays, "day", "days")),
+                })}
               </Tag>
             </div>
 
@@ -1745,7 +1811,7 @@ const AnalysisContent = () => {
                   size="small"
                   icon={<PhoneOutlined />}
                   href={`tel:${r.phone}`}>
-                  Call
+                  {t("Call")}
                 </Button>
                 <Button
                   block
@@ -1754,7 +1820,7 @@ const AnalysisContent = () => {
                   href={`https://wa.me/${r.whatsappNumber}`}
                   target="_blank"
                   rel="noreferrer">
-                  WhatsApp
+                  {t("WhatsApp")}
                 </Button>
               </div>
             )}
@@ -1767,7 +1833,7 @@ const AnalysisContent = () => {
     items.length === 0 ? (
       <Empty
         image={Empty.PRESENTED_IMAGE_SIMPLE}
-        description="No expenses in this period"
+        description={t("No expenses in this period")}
       />
     ) : (
       <div style={{ opacity: cashQ.isFetching ? 0.6 : 1 }}>
@@ -1805,8 +1871,8 @@ const AnalysisContent = () => {
     <Section>
       <div>
         <TabIntro
-          title="What needs your attention"
-          text="The most important things from your numbers, in plain words."
+          title={t("What needs your attention")}
+          text={t("The most important things from your numbers, in plain words.")}
         />
         <div style={{ marginTop: phone ? 8 : 0 }}>
           {overviewQ.error ? (
@@ -1818,7 +1884,7 @@ const AnalysisContent = () => {
           ) : notes.length === 0 ? (
             <NoteBox
               type="ok"
-              text="Nothing urgent. Your stock, dues and cash look healthy for this period."
+              text={t("Nothing urgent. Your stock, dues and cash look healthy for this period.")}
             />
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: phone ? 4 : 8 }}>
@@ -1832,8 +1898,8 @@ const AnalysisContent = () => {
 
       <div>
         <TabIntro
-          title="Sales goal"
-          text="Your sales in this period compared with the same number of days just before it. Beat the earlier period to grow."
+          title={t("Sales goal")}
+          text={t("Your sales in this period compared with the same number of days just before it. Beat the earlier period to grow.")}
           start={goal?.startDate}
           end={goal?.endDate}
         />
@@ -1859,7 +1925,7 @@ const AnalysisContent = () => {
                     {goal.target === null ? (
                       <Empty
                         image={Empty.PRESENTED_IMAGE_SIMPLE}
-                        description="No sales in the earlier period, so there is no target to compare with yet."
+                        description={t("No sales in the earlier period, so there is no target to compare with yet.")}
                       />
                     ) : (
                       <>
@@ -1873,8 +1939,8 @@ const AnalysisContent = () => {
                           color={goal.onTrack ? "success" : "warning"}
                           style={{ margin: 0 }}>
                           {goal.onTrack
-                            ? "On track to reach the target"
-                            : "Behind the target pace"}
+                            ? t("On track to reach the target")
+                            : t("Behind the target pace")}
                         </Tag>
                       </>
                     )}
@@ -1887,11 +1953,16 @@ const AnalysisContent = () => {
                           color: token.colorTextSecondary,
                         }}>
                         <span>
-                          Day {goal.elapsedDays} of {goal.totalDays}
+                          {t("Day {{elapsed}} of {{total}}", {
+                            elapsed: goal.elapsedDays,
+                            total: goal.totalDays,
+                          })}
                         </span>
                         <span>
-                          {goal.daysLeft} {plural(goal.daysLeft, "day", "days")}{" "}
-                          left
+                          {t("{{count}} {{unit}} left", {
+                            count: goal.daysLeft,
+                            unit: t(plural(goal.daysLeft, "day", "days")),
+                          })}
                         </span>
                       </div>
                       <Progress
@@ -1907,10 +1978,10 @@ const AnalysisContent = () => {
                       />
                       <Tag bordered={false}>
                         {goal.periodStatus === "RUNNING"
-                          ? "Period in progress"
+                          ? t("Period in progress")
                           : goal.periodStatus === "ENDED"
-                            ? "Period ended"
-                            : "Period not started yet"}
+                            ? t("Period ended")
+                            : t("Period not started yet")}
                       </Tag>
                     </div>
                   </div>
@@ -1919,55 +1990,55 @@ const AnalysisContent = () => {
               right={
                 <StatGrid cols={3}>
                   <Stat
-                    label="Earlier period sales"
+                    label={t("Earlier period sales")}
                     value={money(goal.previousPeriodSales)}
-                    help="Sales in the same number of days just before this period"
+                    help={t("Sales in the same number of days just before this period")}
                     color={token.colorTextTertiary}
                   />
                   <Stat
-                    label="Your target"
+                    label={t("Your target")}
                     value={
-                      goal.target === null ? "Not set" : money(goal.target)
+                      goal.target === null ? t("Not set") : money(goal.target)
                     }
-                    help="Equal to the earlier period sales. Sell more than this to grow."
+                    help={t("Equal to the earlier period sales. Sell more than this to grow.")}
                     color={token.colorPrimary}
                   />
                   <Stat
-                    label="Sold so far"
+                    label={t("Sold so far")}
                     value={money(goal.currentPeriodSales)}
                     sub={
                       goal.achievedPercent === null
                         ? undefined
-                        : `${goal.achievedPercent}% of the target`
+                        : t("{{percent}}% of the target", { percent: goal.achievedPercent })
                     }
                     color={token.colorSuccess}
                   />
                   <Stat
-                    label="Still to sell"
+                    label={t("Still to sell")}
               mark
                     value={
                       goal.remainingToTarget === null
                         ? "—"
                         : money(goal.remainingToTarget)
                     }
-                    help="How much more you need to sell to reach the target"
+                    help={t("How much more you need to sell to reach the target")}
                     color={token.colorWarning}
                   />
                   <Stat
-                    label="Average per day"
+                    label={t("Average per day")}
                     value={money(goal.dailyAverage)}
-                    help="Sold so far divided by the days that have passed"
+                    help={t("Sold so far divided by the days that have passed")}
                     color="#13c2c2"
                   />
                   <Stat
-                    label="Expected by the end"
+                    label={t("Expected by the end")}
                     value={money(goal.projectedSales)}
-                    help="What you will have sold at the end if you keep the same daily average"
-                    color="#722ed1"
+                    help={t("What you will have sold at the end if you keep the same daily average")}
+                    color={token.colorPrimary}
                   />
                   <FullRow>
                     <Stat
-                      label="Sell this much every day from now"
+                      label={t("Sell this much every day from now")}
                       value={
                         goal.requiredDailySales === null
                           ? "—"
@@ -1975,8 +2046,11 @@ const AnalysisContent = () => {
                       }
                       sub={
                         goal.requiredDailySales === null
-                          ? "Shown when there is a target and days are still left"
-                          : `to reach the target in the ${goal.daysLeft} remaining ${plural(goal.daysLeft, "day", "days")}`
+                          ? t("Shown when there is a target and days are still left")
+                          : t("to reach the target in the {{count}} remaining {{unit}}", {
+                              count: goal.daysLeft,
+                              unit: t(plural(goal.daysLeft, "day", "days")),
+                            })
                       }
                       color={token.colorText}
                     />
@@ -1994,8 +2068,8 @@ const AnalysisContent = () => {
   const moneyTab = (
     <Section>
       <TabIntro
-        title="Money in and out"
-        text="Follow your money: what you sold, what customers have not paid yet, what you really received, and what you spent."
+        title={t("Money in and out")}
+        text={t("Follow your money: what you sold, what customers have not paid yet, what you really received, and what you spent.")}
         start={cash?.startDate}
         end={cash?.endDate}
       />
@@ -2009,50 +2083,50 @@ const AnalysisContent = () => {
         <>
           <StatGrid cols={4}>
             <Stat
-              label="Invoices made"
+              label={t("Invoices made")}
               value={`${cash.invoiceCount}`}
               color={token.colorTextTertiary}
             />
             <Stat
-              label="Total sales"
+              label={t("Total sales")}
               value={money(cash.sales)}
               color={token.colorPrimary}
             />
             <Stat
-              label="Not paid yet"
+              label={t("Not paid yet")}
               mark
               value={money(cash.dueCreated)}
-              help="Sold on credit in this period. The customer still owes this money."
+              help={t("Sold on credit in this period. The customer still owes this money.")}
               color={token.colorWarning}
             />
             <Stat
-              label="Cash received"
+              label={t("Cash received")}
               mark
               value={money(cash.cashIn)}
-              help="Sales minus what customers have not paid yet"
+              help={t("Sales minus what customers have not paid yet")}
               color={token.colorSuccess}
             />
             <Stat
-              label="Expenses"
+              label={t("Expenses")}
               value={money(cash.expenses)}
-              color="#eb2f96"
+              color={token.colorWarning}
             />
             <Stat
-              label="Paid to suppliers"
+              label={t("Paid to suppliers")}
               value={money(cash.supplierPayments)}
-              color="#fa541c"
+              color={token.colorError}
             />
             <Stat
-              label="Total cash out"
+              label={t("Total cash out")}
               value={money(cash.cashOut)}
-              help="Expenses plus payments to suppliers"
+              help={t("Expenses plus payments to suppliers")}
               color={token.colorText}
             />
             <Stat
-              label="Net cash"
+              label={t("Net cash")}
               mark
               value={money(cash.netCash)}
-              help="Cash received minus total cash out. Below zero means you spent more than you received."
+              help={t("Cash received minus total cash out. Below zero means you spent more than you received.")}
               color={cash.netCash >= 0 ? token.colorSuccess : token.colorError}
             />
           </StatGrid>
@@ -2060,37 +2134,37 @@ const AnalysisContent = () => {
           <StatGrid cols={3} phoneCols={1}>
             <Equation
               title="1. How much cash came in"
-              a={{ label: "Total sales", value: cash.sales }}
+              a={{ label: t("Total sales"), value: cash.sales }}
               op="−"
               b={{
-                label: "Not paid yet",
+                label: t("Not paid yet"),
                 value: cash.dueCreated,
                 color: token.colorWarning,
               }}
               result={{
-                label: "Cash received",
+                label: t("Cash received"),
                 value: cash.cashIn,
                 color: token.colorSuccess,
               }}
             />
             <Equation
               title="2. How much cash went out"
-              a={{ label: "Expenses", value: cash.expenses }}
+              a={{ label: t("Expenses"), value: cash.expenses }}
               op="+"
-              b={{ label: "Paid to suppliers", value: cash.supplierPayments }}
+              b={{ label: t("Paid to suppliers"), value: cash.supplierPayments }}
               result={{
-                label: "Total cash out",
+                label: t("Total cash out"),
                 value: cash.cashOut,
                 color: token.colorError,
               }}
             />
             <Equation
               title="3. What is left"
-              a={{ label: "Cash received", value: cash.cashIn }}
+              a={{ label: t("Cash received"), value: cash.cashIn }}
               op="−"
-              b={{ label: "Total cash out", value: cash.cashOut }}
+              b={{ label: t("Total cash out"), value: cash.cashOut }}
               result={{
-                label: "Net cash",
+                label: t("Net cash"),
                 value: cash.netCash,
                 color:
                   cash.netCash >= 0 ? token.colorSuccess : token.colorError,
@@ -2100,12 +2174,12 @@ const AnalysisContent = () => {
 
           <Two
             left={
-              <Panel title="All money numbers side by side">
+              <Panel title={t("All money numbers side by side")}>
                 <BarsChart data={cashBars} horizontal height={300} />
               </Panel>
             }
             right={
-              <Panel title="What you spent on">
+              <Panel title={t("What you spent on")}>
                 {overviewQ.isLoading ? (
                   <Skeleton active paragraph={{ rows: 5 }} />
                 ) : overviewQ.error ? (
@@ -2125,9 +2199,9 @@ const AnalysisContent = () => {
                       <DonutChart
                         data={categorySlices}
                         centerTop={money(cs?.expenses)}
-                        centerBottom="total expenses"
+                        centerBottom={t("total expenses")}
                         valueFormatter={money}
-                        emptyText="No expenses in this period"
+                        emptyText={t("No expenses in this period")}
                       />
                     </div>
                     <div
@@ -2153,7 +2227,7 @@ const AnalysisContent = () => {
             }
           />
 
-          <Panel title="Expenses by category">
+          <Panel title={t("Expenses by category")}>
             {phone ? (
               <>
                 {categoryRows(cash.expenseByCategory)}
@@ -2172,7 +2246,7 @@ const AnalysisContent = () => {
                   emptyText: (
                     <Empty
                       image={Empty.PRESENTED_IMAGE_SIMPLE}
-                      description="No expenses in this period"
+                      description={t("No expenses in this period")}
                     />
                   ),
                 }}
@@ -2197,12 +2271,12 @@ const AnalysisContent = () => {
       size="small"
       value={stockStatus}
       options={[
-        { label: "All", value: "ALL" },
-        { label: "Order now", value: "CRITICAL" },
-        { label: "Running low", value: "LOW" },
-        { label: "Slow", value: "SLOW" },
-        { label: "Healthy", value: "HEALTHY" },
-        { label: "Sold out", value: "OUT_OF_STOCK" },
+        { label: t("All"), value: "ALL" },
+        { label: t("Order now"), value: "CRITICAL" },
+        { label: t("Running low"), value: "LOW" },
+        { label: t("Slow"), value: "SLOW" },
+        { label: t("Healthy"), value: "HEALTHY" },
+        { label: t("Sold out"), value: "OUT_OF_STOCK" },
       ]}
       onChange={(v) => {
         setStockStatus(String(v));
@@ -2214,8 +2288,8 @@ const AnalysisContent = () => {
   const stockTab = (
     <Section>
       <TabIntro
-        title="Your stock"
-        text="How many days your goods will last at the speed they are selling now, so you know what to order and what is stuck."
+        title={t("Your stock")}
+        text={t("How many days your goods will last at the speed they are selling now, so you know what to order and what is stuck.")}
         start={stockData?.startDate ?? startDate}
         end={stockData?.endDate ?? endDate}
       />
@@ -2229,23 +2303,23 @@ const AnalysisContent = () => {
         <>
           <StatGrid cols={3}>
             <Stat
-              label="Product batches"
+              label={t("Product batches")}
               value={`${stockData.summary.totalBatches}`}
-              help="Every time you add a product with a date counts as one batch"
+              help={t("Every time you add a product with a date counts as one batch")}
               color={token.colorTextTertiary}
             />
             <Stat
-              label="Total stock value"
+              label={t("Total stock value")}
               value={money(stockData.summary.totalStockValue)}
-              help="Goods you still hold, counted at your buying price"
-              color="#722ed1"
+              help={t("Goods you still hold, counted at your buying price")}
+              color={token.colorPrimary}
             />
             <FullRow>
               <Stat
-                label="Stuck in slow stock"
+                label={t("Stuck in slow stock")}
               mark
                 value={money(stockData.summary.slowStockValue)}
-                help="Value of goods that are selling slowly"
+                help={t("Value of goods that are selling slowly")}
                 color={
                   stockData.summary.slowStockValue > 0
                     ? token.colorWarning
@@ -2258,17 +2332,20 @@ const AnalysisContent = () => {
           <Two
             ratio={[8, 16]}
             left={
-              <Panel title="Stock condition">
+              <Panel title={t("Stock condition")}>
                 <div
                   style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                   <DonutChart
                     data={stockSlices}
                     centerTop={`${stockData.summary.totalBatches}`}
-                    centerBottom="product batches"
+                    centerBottom={t("product batches")}
                     valueFormatter={(n) =>
-                      `${n} ${plural(n, "batch", "batches")}`
+                      t("{{count}} {{unit}}", {
+                        count: n,
+                        unit: t(plural(n, "batch", "batches")),
+                      })
                     }
-                    emptyText="No products bought in this period"
+                    emptyText={t("No products bought in this period")}
                   />
                   <div
                     style={{
@@ -2311,7 +2388,7 @@ const AnalysisContent = () => {
               </Panel>
             }
             right={
-              <Panel title="Every product batch" extra={stockFilter}>
+              <Panel title={t("Every product batch")} extra={stockFilter}>
                 {phone ? (
                   <>
                     {stockCards(stockData.items)}
@@ -2340,7 +2417,7 @@ const AnalysisContent = () => {
                       emptyText: (
                         <Empty
                           image={Empty.PRESENTED_IMAGE_SIMPLE}
-                          description="No products match this filter"
+                          description={t("No products match this filter")}
                         />
                       ),
                     }}
@@ -2356,10 +2433,7 @@ const AnalysisContent = () => {
                 <Typography.Text
                   type="secondary"
                   style={{ fontSize: 12, display: "block", marginTop: 8 }}>
-                  “Selling speed” is how many pieces sold per day since you
-                  bought the batch. “Will last” is the stock left divided by
-                  that speed. “Not sold yet” means there is nothing to estimate
-                  from.
+                  {t("“Selling speed” is how many pieces sold per day since you bought the batch. “Will last” is the stock left divided by that speed. “Not sold yet” means there is nothing to estimate from.")}
                 </Typography.Text>
               </Panel>
             }
@@ -2375,8 +2449,8 @@ const AnalysisContent = () => {
       size="small"
       value={dueFilter}
       options={[
-        { label: "All dues", value: "ALL" },
-        { label: "Call today (8+ days)", value: "OVERDUE" },
+        { label: t("All dues"), value: "ALL" },
+        { label: t("Call today (8+ days)"), value: "OVERDUE" },
       ]}
       onChange={(v) => {
         setDueFilter(String(v));
@@ -2388,8 +2462,8 @@ const AnalysisContent = () => {
   const duesTab = (
     <Section>
       <TabIntro
-        title="Customer dues"
-        text="Customers who bought on credit and have not paid yet. The older the due, the riskier it is, so call the oldest first."
+        title={t("Customer dues")}
+        text={t("Customers who bought on credit and have not paid yet. The older the due, the riskier it is, so call the oldest first.")}
         start={dueData?.startDate ?? startDate}
         end={dueData?.endDate ?? endDate}
       />
@@ -2403,12 +2477,12 @@ const AnalysisContent = () => {
         <>
           <StatGrid cols={5}>
             <Stat
-              label="Customers with dues"
+              label={t("Customers with dues")}
               value={`${dueData.summary.customerCount}`}
               color={token.colorTextTertiary}
             />
             <Stat
-              label="Total unpaid"
+              label={t("Total unpaid")}
               mark
               value={money(dueData.summary.totalDue)}
               color={
@@ -2418,19 +2492,19 @@ const AnalysisContent = () => {
               }
             />
             <Stat
-              label="0–7 days"
+              label={t("0–7 days")}
               mark
               value={money(dueData.summary.days0to7)}
               color={token.colorSuccess}
             />
             <Stat
-              label="8–30 days"
+              label={t("8–30 days")}
               mark
               value={money(dueData.summary.days8to30)}
               color={token.colorWarning}
             />
             <Stat
-              label="30+ days"
+              label={t("30+ days")}
               mark
               value={money(dueData.summary.days30plus)}
               color={token.colorError}
@@ -2440,11 +2514,11 @@ const AnalysisContent = () => {
           <Two
             ratio={[8, 16]}
             left={
-              <Panel title="How old are the dues">
+              <Panel title={t("How old are the dues")}>
                 {dueData.summary.totalDue === 0 ? (
                   <Empty
                     image={Empty.PRESENTED_IMAGE_SIMPLE}
-                    description="No customer dues in this period"
+                    description={t("No customer dues in this period")}
                   />
                 ) : (
                   <BarsChart data={agingBars} />
@@ -2452,7 +2526,7 @@ const AnalysisContent = () => {
               </Panel>
             }
             right={
-              <Panel title="Who owes you" extra={dueFilterEl}>
+              <Panel title={t("Who owes you")} extra={dueFilterEl}>
                 {phone ? (
                   <>
                     {dueCards(dueData.customers)}
@@ -2481,7 +2555,7 @@ const AnalysisContent = () => {
                       emptyText: (
                         <Empty
                           image={Empty.PRESENTED_IMAGE_SIMPLE}
-                          description="No customer dues found"
+                          description={t("No customer dues found")}
                         />
                       ),
                     }}
@@ -2513,7 +2587,7 @@ const AnalysisContent = () => {
         style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
         <div style={{ minWidth: 0 }}>
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            Start date
+            {t("Start date")}
           </Typography.Text>
           <DatePicker
             style={{ width: "100%" }}
@@ -2528,7 +2602,7 @@ const AnalysisContent = () => {
         </div>
         <div style={{ minWidth: 0 }}>
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            End date
+            {t("End date")}
           </Typography.Text>
           <DatePicker
             style={{ width: "100%" }}
@@ -2551,7 +2625,7 @@ const AnalysisContent = () => {
           overflowX: "auto",
           paddingBottom: 2,
         }}>
-        {getPresets().map((p) => {
+        {presets.map((p) => {
           const active = isActivePreset(p.value);
           return (
             <Tag.CheckableTag
@@ -2591,7 +2665,7 @@ const AnalysisContent = () => {
           key: "summary",
           label: (
             <span>
-              <DashboardOutlined /> Summary
+              <DashboardOutlined /> {t("Summary")}
               {notes.length > 0 && (
                 <Badge
                   count={notes.length}
@@ -2607,7 +2681,7 @@ const AnalysisContent = () => {
           key: "money",
           label: (
             <span>
-              <WalletOutlined /> Money
+              <WalletOutlined /> {t("Money")}
               {(cs?.netCash ?? 0) < 0 && (
                 <Badge dot style={{ marginLeft: 6 }} />
               )}
@@ -2619,7 +2693,7 @@ const AnalysisContent = () => {
           key: "stock",
           label: (
             <span>
-              <InboxOutlined /> Stock
+              <InboxOutlined /> {t("Stock")}
               {stockAlerts > 0 && (
                 <Badge
                   count={stockAlerts}
@@ -2635,7 +2709,7 @@ const AnalysisContent = () => {
           key: "dues",
           label: (
             <span>
-              <TeamOutlined /> Dues
+              <TeamOutlined /> {t("Dues")}
               {(du?.customerCount ?? 0) > 0 && (
                 <Badge
                   count={du?.customerCount ?? 0}
@@ -2698,10 +2772,13 @@ const AnalysisContent = () => {
           <div style={{ display: "grid", gap: 10 }}>
             <div style={{ padding: `0 ${SIDE}px` }}>
               <Typography.Title level={4} style={{ margin: 0 }}>
-                Business analysis
+                {t("Business analysis")}
               </Typography.Title>
               <Typography.Text type="secondary" style={{ fontSize: 13 }}>
-                Showing {fmtDate(startDate)} to {fmtDate(endDate)}
+                {t("Showing {{start}} to {{end}}", {
+                  start: fmtDate(startDate),
+                  end: fmtDate(endDate),
+                })}
               </Typography.Text>
             </div>
             {phoneDateFilter}
@@ -2717,16 +2794,18 @@ const AnalysisContent = () => {
             }}>
             <div>
               <Typography.Title level={4} style={{ margin: 0 }}>
-                Business analysis
+                {t("Business analysis")}
               </Typography.Title>
               <Typography.Text type="secondary">
-                Showing {fmtDate(startDate)} to {fmtDate(endDate)}. Pick another
-                period on the right.
+                {t("Showing {{start}} to {{end}}. Pick another period on the right.", {
+                  start: fmtDate(startDate),
+                  end: fmtDate(endDate),
+                })}
               </Typography.Text>
             </div>
             <RangePicker
               allowClear={false}
-              presets={getPresets()}
+              presets={presets}
               value={range}
               style={{ width: "100%", maxWidth: 320 }}
               onChange={(v) => {
@@ -2740,27 +2819,33 @@ const AnalysisContent = () => {
         {overviewQ.error ? null : (
           <StatGrid cols={4}>
             <Stat
-              label="Total sales"
+              label={t("Total sales")}
               value={money(cs?.sales)}
-              sub={`From ${cs?.invoiceCount ?? 0} ${plural(cs?.invoiceCount ?? 0, "invoice", "invoices")}`}
+              sub={t("From {{count}} {{unit}}", {
+                count: cs?.invoiceCount ?? 0,
+                unit: t(plural(cs?.invoiceCount ?? 0, "invoice", "invoices")),
+              })}
               color={token.colorPrimary}
               loading={overviewQ.isLoading}
             />
             <Stat
-              label="Net cash"
+              label={t("Net cash")}
               mark
               value={money(cs?.netCash)}
-              sub="Cash received minus cash out"
+              sub={t("Cash received minus cash out")}
               color={
                 (cs?.netCash ?? 0) >= 0 ? token.colorSuccess : token.colorError
               }
               loading={overviewQ.isLoading}
             />
             <Stat
-              label="Customers owe you"
+              label={t("Customers owe you")}
               mark
               value={money(du?.totalDue)}
-              sub={`${du?.customerCount ?? 0} ${plural(du?.customerCount ?? 0, "customer", "customers")}`}
+              sub={t("{{count}} {{unit}}", {
+                count: du?.customerCount ?? 0,
+                unit: t(plural(du?.customerCount ?? 0, "customer", "customers")),
+              })}
               color={
                 (du?.totalDue ?? 0) > 0
                   ? token.colorWarning
@@ -2769,10 +2854,13 @@ const AnalysisContent = () => {
               loading={overviewQ.isLoading}
             />
             <Stat
-              label="Goods in stock"
+              label={t("Goods in stock")}
               value={money(st?.totalStockValue)}
-              sub={`${st?.totalBatches ?? 0} product ${plural(st?.totalBatches ?? 0, "batch", "batches")}`}
-              color="#722ed1"
+              sub={t("{{count}} product {{unit}}", {
+                count: st?.totalBatches ?? 0,
+                unit: t(plural(st?.totalBatches ?? 0, "batch", "batches")),
+              })}
+              color={token.colorPrimary}
               loading={overviewQ.isLoading}
             />
           </StatGrid>
@@ -2793,10 +2881,10 @@ const Analysis = () => {
       theme={{
         algorithm: isDark ? theme.darkAlgorithm : theme.defaultAlgorithm,
         token: {
-          colorPrimary: isDark ? "#d9d9d9" : "#1f1f1f",
-          colorInfo: isDark ? "#d9d9d9" : "#1f1f1f",
-          colorLink: isDark ? "#d9d9d9" : "#1f1f1f",
-          colorTextLightSolid: isDark ? "#141414" : "#ffffff",
+          colorPrimary: "#4f46e5",
+          colorInfo: "#4f46e5",
+          colorLink: "#4f46e5",
+          colorTextLightSolid: "#ffffff",
         },
       }}>
       <AnalysisContent />

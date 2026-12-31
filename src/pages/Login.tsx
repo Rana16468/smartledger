@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { UAParser } from 'ua-parser-js'
 import { GoogleOAuthProvider, GoogleLogin, type CredentialResponse } from '@react-oauth/google'
 import { LoaderCircle, ShieldCheck, Wallet } from 'lucide-react'
@@ -111,7 +112,7 @@ class CreateAccountError extends Error {
   }
 }
 
-async function requestCreateAccount(profile: GoogleAuthProfile, credential: string) {
+async function requestCreateAccount(profile: GoogleAuthProfile, credential: string, fallback: string) {
   const response = await fetch(CREATE_ACCOUNT_URL, {
     method: 'POST',
     credentials: 'include',
@@ -121,7 +122,7 @@ async function requestCreateAccount(profile: GoogleAuthProfile, credential: stri
   })
   const payload = (await response.json().catch(() => null)) as ApiEnvelope<CreateAccountResult> | null
   if (!response.ok || !payload?.success) {
-    throw new CreateAccountError(readMessage(payload, 'Could not sign you in. Please try again.'))
+    throw new CreateAccountError(readMessage(payload, fallback))
   }
   return payload.data
 }
@@ -129,6 +130,7 @@ async function requestCreateAccount(profile: GoogleAuthProfile, credential: stri
 function LoginScreen() {
   const dispatch = useAppDispatch()
   const navigate = useNavigate()
+  const { t, i18n } = useTranslation()
 
   const [busy, setBusy] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
@@ -142,6 +144,16 @@ function LoginScreen() {
 
   const isPhoneValid = isValidBdPhone(phone)
   const canContinue = accountName.trim().length >= 2 && isPhoneValid
+  const toggleLanguage = () => {
+    const nextLanguage = i18n.resolvedLanguage === 'bn' ? 'en' : 'bn'
+    void i18n.changeLanguage(nextLanguage).then(() => {
+      try {
+        window.localStorage.setItem('smartledger-language', nextLanguage)
+      } catch (error) {
+        console.error('LANGUAGE_PREFERENCE_SAVE_FAILED', error)
+      }
+    })
+  }
 
   // টোকেন সেভ + redux আপডেট + হোমে redirect
   const finishLogin = (data: CreateAccountResult, fallbackUser: { name: string; email: string; phone?: string; photo?: string }) => {
@@ -159,7 +171,7 @@ function LoginScreen() {
   //  • একাউন্ট না থাকলে (Phone number is required) → একই পেজে ফোন নম্বর ফর্ম
   async function handleGoogleSuccess(response: CredentialResponse) {
     if (!response.credential) {
-      setErrorMsg('Google sign-in failed. Please try again.')
+      setErrorMsg(t('Google sign-in failed. Please try again.'))
       return
     }
 
@@ -168,7 +180,7 @@ function LoginScreen() {
     try {
       const profile = await createGoogleAuthProfile(response.credential)
       try {
-        const data = await requestCreateAccount(profile, response.credential)
+        const data = await requestCreateAccount(profile, response.credential, t('Could not sign you in. Please try again.'))
         finishLogin(data, { name: profile.name, email: profile.email, photo: profile.photo })
       } catch (requestError) {
         if (!(requestError instanceof CreateAccountError) || !requestError.phoneRequired) throw requestError
@@ -177,7 +189,7 @@ function LoginScreen() {
         setPendingCredential(response.credential)
       }
     } catch (requestError) {
-      setErrorMsg(requestError instanceof Error ? requestError.message : 'Could not sign you in. Please try again.')
+      setErrorMsg(requestError instanceof Error ? requestError.message : t('Could not sign you in. Please try again.'))
     } finally {
       setBusy(false)
     }
@@ -192,10 +204,10 @@ function LoginScreen() {
     try {
       const name = accountName.trim()
       const profile: GoogleAuthProfile = { ...pendingProfile, name, phone }
-      const data = await requestCreateAccount(profile, pendingCredential)
+      const data = await requestCreateAccount(profile, pendingCredential, t('Could not create your account. Please try again.'))
       finishLogin(data, { name, email: profile.email, phone, photo: profile.photo })
     } catch (requestError) {
-      setErrorMsg(requestError instanceof Error ? requestError.message : 'Could not create your account. Please try again.')
+      setErrorMsg(requestError instanceof Error ? requestError.message : t('Could not create your account. Please try again.'))
     } finally {
       setBusy(false)
     }
@@ -210,46 +222,55 @@ function LoginScreen() {
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-50 p-4 dark:bg-slate-950">
-      <section className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-xl dark:border-slate-800 dark:bg-slate-900 md:p-10">
+      <section className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 md:p-8">
         <div className="mb-8 flex items-center gap-3 text-xl font-bold">
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand-500 text-white"><Wallet size={21} /></span>
-          Finora
+          <span>Finora</span>
+          <button
+            type="button"
+            className="ml-auto rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium dark:border-slate-700"
+            onClick={toggleLanguage}
+          >
+            {i18n.resolvedLanguage === 'bn' ? 'English' : 'বাংলা'}
+          </button>
         </div>
 
         {pendingProfile ? (
           /* ============ Almost done: নাম (এডিটেবল) + মোবাইল নম্বর ============ */
           <div>
             <h1 className="text-3xl font-bold">
-              Almost done{pendingProfile.name !== 'Unknown' ? `, ${pendingProfile.name.split(' ')[0]}` : ''}
+              {pendingProfile.name !== 'Unknown'
+                ? t('Almost done, {{name}}', { name: pendingProfile.name.split(' ')[0] })
+                : t('Almost done')}
             </h1>
-            <p className="mt-3 text-sm leading-6 text-slate-500">Add your mobile number to finish creating your account.</p>
+            <p className="mt-3 text-sm leading-6 text-slate-500">{t('Add your mobile number to finish creating your account.')}</p>
 
             <label className="mt-6 block">
-              <span className="text-sm font-semibold">Full name</span>
+              <span className="text-sm font-semibold">{t('Full name')}</span>
               <input
                 type="text"
                 autoComplete="name"
-                placeholder="Your full name"
-                className="mt-2 h-12 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-slate-700 dark:bg-slate-800"
+                placeholder={t('Your full name')}
+                className="input mt-2"
                 value={accountName}
                 onChange={event => { setAccountName(event.target.value); setErrorMsg('') }}
               />
             </label>
 
             <label className="mt-4 block">
-              <span className="text-sm font-semibold">Mobile number</span>
+              <span className="text-sm font-semibold">{t('Mobile number')}</span>
               <input
                 inputMode="numeric"
                 autoComplete="tel"
-                placeholder="01XXXXXXXXX"
+                placeholder={t('01XXXXXXXXX')}
                 maxLength={11}
-                className="mt-2 h-12 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-slate-700 dark:bg-slate-800"
+                className="input mt-2"
                 value={phone}
                 onChange={event => { setPhone(event.target.value.replace(/\D/g, '')); setErrorMsg('') }}
               />
             </label>
             {phone.length > 0 && !isPhoneValid && (
-              <p className="mt-1.5 text-xs text-rose-500">Enter a valid 11-digit Bangladeshi mobile number (013–019).</p>
+              <p className="mt-1.5 text-xs text-rose-500">{t('Enter a valid 11-digit Bangladeshi mobile number (013–019).')}</p>
             )}
             {errorMsg && <p role="alert" className="mt-3 text-xs text-rose-500">{errorMsg}</p>}
 
@@ -259,39 +280,39 @@ function LoginScreen() {
               disabled={!canContinue || busy}
               onClick={() => void handleCompleteSetup()}
             >
-              {busy ? 'Creating your account…' : 'Create account'}
+              {busy ? t('Creating your account…') : t('Create account')}
             </button>
             <button type="button" className="mt-3 text-xs text-slate-500 underline" onClick={cancelSetup}>
-              Use a different Google account
+              {t('Use a different Google account')}
             </button>
           </div>
         ) : (
           /* ============ Google sign in ============ */
           <div>
-            <h1 className="text-3xl font-bold">Sign in to your business</h1>
-            <p className="mt-3 text-sm leading-6 text-slate-500">Continue with your Google account. New here? We’ll ask for your mobile number to create your account.</p>
+            <h1 className="text-3xl font-bold">{t('Sign in to your business')}</h1>
+            <p className="mt-3 text-sm leading-6 text-slate-500">{t('Continue with your Google account. New here? We’ll ask for your mobile number to create your account.')}</p>
 
             <div className={`mt-6 flex justify-center ${busy ? 'pointer-events-none opacity-50' : ''}`}>
               <GoogleLogin
                 onSuccess={handleGoogleSuccess}
-                onError={() => setErrorMsg('Google sign-in failed. Please try again.')}
+                onError={() => setErrorMsg(t('Google sign-in failed. Please try again.'))}
                 shape="pill"
                 theme="outline"
-                size="large"
+                size="medium"
                 width="320"
                 text="continue_with"
               />
             </div>
             {busy && (
               <p className="mt-3 flex items-center justify-center gap-2 text-xs text-slate-500">
-                <LoaderCircle className="animate-spin" size={14} />Checking your account…
+                <LoaderCircle className="animate-spin" size={14} />{t('Checking your account…')}
               </p>
             )}
             {errorMsg && <p role="alert" className="mt-3 text-center text-xs text-rose-500">{errorMsg}</p>}
 
             <div className="mt-8 flex items-start gap-3 rounded-xl bg-slate-50 p-4 text-sm text-slate-600 dark:bg-slate-800 dark:text-slate-300">
               <ShieldCheck className="mt-0.5 shrink-0 text-emerald-600" size={19} />
-              <span>Your email comes verified from Google. Browser, operating system, and device details are sent for this login session.</span>
+              <span>{t('Your email comes verified from Google. Browser, operating system, and device details are sent for this login session.')}</span>
             </div>
           </div>
         )}

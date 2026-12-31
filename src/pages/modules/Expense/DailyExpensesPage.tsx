@@ -5,6 +5,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Button,
   ConfigProvider,
@@ -102,11 +103,6 @@ const categoryLabel = (c: string) =>
     .map((w) => w.charAt(0) + w.slice(1).toLowerCase())
     .join(" ");
 
-const categoryOptions = CATEGORIES.map((c) => ({
-  value: c,
-  label: categoryLabel(c),
-}));
-
 const formatMoney = (n: number) =>
   n.toLocaleString("en-US", {
     minimumFractionDigits: 2,
@@ -120,21 +116,21 @@ const formatDate = (d: string) => dayjs(d).format("DD MMM YYYY");
 /* -------------------------------------------------------------------------- */
 
 const COLORS = {
-  ink: "#111111",
-  text: "#262626",
-  muted: "#737373",
-  border: "#e5e5e5",
-  surface: "#ffffff",
-  subtle: "#fafafa",
+  ink: "var(--app-text)",
+  text: "var(--app-text)",
+  muted: "var(--app-muted)",
+  border: "var(--app-border)",
+  surface: "var(--app-surface)",
+  subtle: "var(--app-surface-muted)",
   danger: "#b42318",
-  accent: "#4096ff", // light blue
+  accent: "#4f46e5",
 };
 
 const ADD_BUTTON_COLOR = COLORS.accent; // light blue
 
 const theme = {
   token: {
-    colorPrimary: COLORS.ink,
+    colorPrimary: COLORS.accent,
     colorText: COLORS.text,
     colorTextSecondary: COLORS.muted,
     colorBorder: COLORS.border,
@@ -161,13 +157,13 @@ const theme = {
       rowHoverBg: COLORS.subtle,
       cellPaddingBlock: 14,
     },
-    Select: { optionSelectedBg: "#f5f5f5" },
+    Select: { optionSelectedBg: "var(--app-surface-muted)" },
   },
 };
 
 /* Shared inline styles — kept in one place so the JSX stays readable */
 const styles: Record<string, React.CSSProperties> = {
-  page: { display: "flex", flexDirection: "column", gap: 20 },
+  page: { display: "flex", flexDirection: "column", gap: 12 },
   pageMobile: { display: "flex", flexDirection: "column", gap: 12 },
   cardMobile: {
     background: COLORS.surface,
@@ -184,7 +180,7 @@ const styles: Record<string, React.CSSProperties> = {
   },
   title: {
     margin: 0,
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: 600,
     color: COLORS.ink,
     letterSpacing: "-0.01em",
@@ -192,14 +188,14 @@ const styles: Record<string, React.CSSProperties> = {
   subtitle: { margin: "4px 0 0", fontSize: 13, color: COLORS.muted },
   totalBox: {
     textAlign: "right",
-    padding: "8px 16px",
+    padding: "6px 12px",
     border: `1px solid ${COLORS.border}`,
     borderRadius: 8,
     background: COLORS.surface,
   },
   totalLabel: { fontSize: 12, color: COLORS.muted, display: "block" },
   totalValue: {
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: 700,
     color: COLORS.accent,
     fontVariantNumeric: "tabular-nums",
@@ -207,31 +203,31 @@ const styles: Record<string, React.CSSProperties> = {
   card: {
     background: COLORS.surface,
     border: `1px solid ${COLORS.border}`,
-    borderRadius: 10,
+    borderRadius: 8,
   },
   toolbar: {
     display: "flex",
-    gap: 12,
+    gap: 8,
     flexWrap: "wrap",
     alignItems: "center",
     padding: 16,
   },
-  toolbarActions: { marginLeft: "auto", display: "flex", gap: 12 },
-  toolbarActionsMobile: { display: "flex", gap: 12, width: "100%" },
+  toolbarActions: { marginLeft: "auto", display: "flex", gap: 8 },
+  toolbarActionsMobile: { display: "flex", gap: 8, width: "100%" },
   amountCell: { fontVariantNumeric: "tabular-nums", fontWeight: 500 },
   actionBtn: { width: 32, height: 32, padding: 0 },
   // mobile: one card, rows separated by a divider (no cards inside cards)
   cardList: { display: "flex", flexDirection: "column" },
   expenseCard: {
     borderTop: `1px solid ${COLORS.border}`,
-    padding: "14px 12px",
+    padding: "10px 12px",
     background: COLORS.surface,
   },
   cardTop: {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "flex-start",
-    gap: 12,
+    gap: 8,
   },
   cardName: { fontWeight: 600, color: COLORS.ink, fontSize: 15 },
   cardAmount: {
@@ -241,14 +237,14 @@ const styles: Record<string, React.CSSProperties> = {
     fontVariantNumeric: "tabular-nums",
     whiteSpace: "nowrap",
   },
-  cardMeta: { display: "flex", flexDirection: "column", gap: 6, marginTop: 10 },
+  cardMeta: { display: "flex", flexDirection: "column", gap: 4, marginTop: 8 },
   cardRow: { display: "flex", justifyContent: "space-between", fontSize: 13 },
   cardLabel: { color: COLORS.muted },
   cardActions: {
     display: "flex",
     gap: 8,
-    marginTop: 12,
-    paddingTop: 12,
+    marginTop: 8,
+    paddingTop: 8,
     borderTop: `1px solid ${COLORS.border}`,
   },
 };
@@ -258,6 +254,7 @@ const styles: Record<string, React.CSSProperties> = {
 /* -------------------------------------------------------------------------- */
 
 const DailyExpensesPage = () => {
+  const { t } = useTranslation();
   // phones (< 768px) get cards, everything else gets the table
   const screens = Grid.useBreakpoint();
   const isMobile = screens.md === false;
@@ -272,6 +269,10 @@ const DailyExpensesPage = () => {
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const categoryOptions = CATEGORIES.map((c) => ({
+    value: c,
+    label: t(categoryLabel(c)),
+  }));
 
   /* ---------- এক স্ক্রিনে ফিট: পেজের উচ্চতা ও রো-এর উচ্চতা নিজে নিজে হিসাব ---------- */
   const rootRef = useRef<HTMLDivElement>(null);
@@ -365,11 +366,11 @@ const DailyExpensesPage = () => {
     setDeletingId(record.id);
     try {
       await deleteExpenses(record.id).unwrap();
-      message.success("Expense deleted successfully");
+      message.success(t("Expense deleted successfully"));
       // if the last row of a page was deleted, go back one page
       if (allExpenses.length === 1 && page > 1) setPage(page - 1);
     } catch (err: any) {
-      message.error(err?.data?.message || "Failed to delete expense");
+      message.error(err?.data?.message || t("Failed to delete expense"));
     } finally {
       setDeletingId(null);
     }
@@ -400,15 +401,15 @@ const DailyExpensesPage = () => {
   const getExportRows = () =>
     allExpenses.map((e, i) => ({
       "#": (page - 1) * limit + i + 1,
-      "Expense Name": e.expenseName,
-      Category: categoryLabel(e.category),
-      Amount: e.amount,
-      Date: formatDate(e.date),
+      [t("Expense Name")]: e.expenseName,
+      [t("Category")]: t(categoryLabel(e.category)),
+      [t("Amount")]: e.amount,
+      [t("Date")]: formatDate(e.date),
     }));
 
   const exportCSV = () => {
     const rows = getExportRows();
-    if (!rows.length) return message.warning("No expenses to export");
+    if (!rows.length) return message.warning(t("No expenses to export"));
     const headers = Object.keys(rows[0]);
     const escape = (v: unknown) => `"${String(v).replace(/"/g, '""')}"`;
     const csv = [
@@ -427,31 +428,31 @@ const DailyExpensesPage = () => {
 
   const exportExcel = () => {
     const rows = getExportRows();
-    if (!rows.length) return message.warning("No expenses to export");
+    if (!rows.length) return message.warning(t("No expenses to export"));
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(
       wb,
       XLSX.utils.json_to_sheet(rows),
-      "Expenses",
+      t("Expenses"),
     );
     XLSX.writeFile(wb, `${fileName}.xlsx`);
   };
 
   const exportPDF = () => {
     const rows = getExportRows();
-    if (!rows.length) return message.warning("No expenses to export");
+    if (!rows.length) return message.warning(t("No expenses to export"));
     const doc = new jsPDF();
     doc.setFontSize(16);
-    doc.text("Daily Expenses", 14, 16);
+    doc.text(t("Daily Expenses"), 14, 16);
     autoTable(doc, {
       startY: 24,
-      head: [["#", "Expense Name", "Category", "Amount (BDT)", "Date"]],
+      head: [["#", t("Expense Name"), t("Category"), t("Amount (৳)"), t("Date")]],
       body: rows.map((r) => [
         r["#"],
-        r["Expense Name"],
-        r.Category,
-        formatMoney(r.Amount),
-        r.Date,
+        r[t("Expense Name")],
+        r[t("Category")],
+        formatMoney(Number(r[t("Amount")])),
+        r[t("Date")],
       ]),
       styles: { textColor: 20 },
       headStyles: { fillColor: [17, 17, 17] },
@@ -464,19 +465,19 @@ const DailyExpensesPage = () => {
     {
       key: "csv",
       icon: <FileTextOutlined />,
-      label: "Download CSV",
+      label: t("Download CSV"),
       onClick: exportCSV,
     },
     {
       key: "excel",
       icon: <FileExcelOutlined />,
-      label: "Download Excel",
+      label: t("Download Excel"),
       onClick: exportExcel,
     },
     {
       key: "pdf",
       icon: <FilePdfOutlined />,
-      label: "Download PDF",
+      label: t("Download PDF"),
       onClick: exportPDF,
     },
   ];
@@ -495,7 +496,7 @@ const DailyExpensesPage = () => {
       ),
     },
     {
-      title: "Expense Name",
+      title: t("Expense Name"),
       dataIndex: "expenseName",
       key: "expenseName",
       render: (name: string) => (
@@ -503,13 +504,13 @@ const DailyExpensesPage = () => {
       ),
     },
     {
-      title: "Category",
+      title: t("Category"),
       dataIndex: "category",
       key: "category",
       render: (c: string) => categoryLabel(c),
     },
     {
-      title: "Amount (৳)",
+      title: t("Amount (৳)"),
       dataIndex: "amount",
       key: "amount",
       align: "right",
@@ -518,39 +519,39 @@ const DailyExpensesPage = () => {
       ),
     },
     {
-      title: "Date",
+      title: t("Date"),
       dataIndex: "date",
       key: "date",
       render: (d: string) => formatDate(d),
     },
     {
-      title: "Actions",
+      title: t("Actions"),
       key: "action",
       align: "center",
       width: 110,
       render: (_v, record) => (
-        <Space size={8}>
-          {/* Edit: quiet outlined icon button */}
-          <Tooltip title="Edit">
+        <Space size={6}>
+          <Tooltip title={t("Edit")}>
             <Button
-              aria-label="Edit expense"
+              size="small"
+              aria-label={t("Edit expense")}
               style={styles.actionBtn}
               icon={<EditOutlined />}
               onClick={() => handleEdit(record)}
             />
           </Tooltip>
 
-          {/* Delete: same shape, turns red only on hover/confirm */}
           <Popconfirm
-            title="Delete this expense?"
-            description="This action cannot be undone."
-            okText="Delete"
-            cancelText="Cancel"
+            title={t("Delete this expense?")}
+            description={t("This action cannot be undone.")}
+            okText={t("Delete")}
+            cancelText={t("Cancel")}
             okButtonProps={{ danger: true }}
             onConfirm={() => handleDelete(record)}>
-            <Tooltip title="Delete">
+            <Tooltip title={t("Delete")}>
               <Button
-                aria-label="Delete expense"
+                size="small"
+                aria-label={t("Delete expense")}
                 className="expense-delete-btn"
                 style={styles.actionBtn}
                 icon={<DeleteOutlined />}
@@ -567,9 +568,10 @@ const DailyExpensesPage = () => {
 
   const searchField = (
     <Input
+      size={isMobile ? "middle" : "small"}
       allowClear
       prefix={<SearchOutlined style={{ color: COLORS.muted }} />}
-      placeholder="Search expenses"
+      placeholder={t("Search expenses")}
       style={{ width: isMobile ? "100%" : 260 }}
       value={searchInput}
       onChange={(e) => setSearchInput(e.target.value)}
@@ -578,8 +580,9 @@ const DailyExpensesPage = () => {
 
   const categoryField = (
     <Select
+      size={isMobile ? "middle" : "small"}
       allowClear
-      placeholder="All categories"
+      placeholder={t("All categories")}
       style={{ width: isMobile ? "100%" : 220 }}
       options={categoryOptions}
       value={category}
@@ -591,13 +594,14 @@ const DailyExpensesPage = () => {
     <div
       style={isMobile ? styles.toolbarActionsMobile : styles.toolbarActions}>
       <Dropdown menu={{ items: exportItems }} trigger={["click"]}>
-        <Button icon={<DownloadOutlined />} block={isMobile}>
-          Download
+        <Button size={isMobile ? "middle" : "small"} icon={<DownloadOutlined />} block={isMobile}>
+          {t("Download")}
         </Button>
       </Dropdown>
       {/* Add Expense keeps the original (default blue) primary colour */}
       <ConfigProvider theme={{ token: { colorPrimary: ADD_BUTTON_COLOR } }}>
         <Button
+          size="middle"
           type="primary"
           icon={<PlusOutlined />}
           onClick={handleAdd}
@@ -617,7 +621,7 @@ const DailyExpensesPage = () => {
         .expense-delete-btn:not(:disabled):hover {
           color: ${COLORS.danger} !important;
           border-color: ${COLORS.danger} !important;
-          background: #fff5f5 !important;
+          background: var(--app-red-surface) !important;
         }
         .expenses-table .ant-table-cell { white-space: nowrap; vertical-align: middle; }
         .expenses-table .ant-table-thead > tr > th {
@@ -663,13 +667,13 @@ const DailyExpensesPage = () => {
             ...(isMobile ? { padding: "12px 12px 0" } : {}),
           }}>
           <div>
-            <h1 style={styles.title}>Daily Expenses</h1>
+            <h1 style={styles.title}>{t("Daily Expenses")}</h1>
             <p style={styles.subtitle}>
-              Track, filter and export your day-to-day business costs.
+              {t("Track, filter and export your day-to-day business costs.")}
             </p>
           </div>
           <div style={styles.totalBox}>
-            <span style={styles.totalLabel}>Total expenses</span>
+            <span style={styles.totalLabel}>{t("Total expenses")}</span>
             <span style={styles.totalValue}>
               ৳ {totalAmount.toLocaleString()}
             </span>
@@ -701,8 +705,9 @@ const DailyExpensesPage = () => {
               {searchField}
               {categoryField}
               <DatePicker
+                size="middle"
                 inputReadOnly
-                placeholder="Start date"
+                placeholder={t("Start date")}
                 format="DD MMM YYYY"
                 style={{ width: "100%" }}
                 value={startDate}
@@ -710,8 +715,9 @@ const DailyExpensesPage = () => {
                 onChange={setStart}
               />
               <DatePicker
+                size="middle"
                 inputReadOnly
-                placeholder="End date"
+                placeholder={t("End date")}
                 format="DD MMM YYYY"
                 style={{ width: "100%" }}
                 value={endDate}
@@ -727,6 +733,7 @@ const DailyExpensesPage = () => {
               {searchField}
               {categoryField}
               <RangePicker
+                size="small"
                 value={range as any}
                 onChange={(v) => handleRangeChange(v as TDateRange)}
               />
@@ -738,7 +745,7 @@ const DailyExpensesPage = () => {
             <Spin spinning={isLoading || isFetching}>
               <div style={styles.cardList}>
                 {allExpenses.length === 0 && !isLoading ? (
-                  <Empty description="No expenses found" />
+                  <Empty description={t("No expenses found")} />
                 ) : (
                   allExpenses.map((e) => (
                     <div key={e.id} style={styles.expenseCard}>
@@ -751,35 +758,37 @@ const DailyExpensesPage = () => {
 
                       <div style={styles.cardMeta}>
                         <div style={styles.cardRow}>
-                          <span style={styles.cardLabel}>Category</span>
-                          <span>{categoryLabel(e.category)}</span>
+                          <span style={styles.cardLabel}>{t("Category")}</span>
+                          <span>{t(categoryLabel(e.category))}</span>
                         </div>
                         <div style={styles.cardRow}>
-                          <span style={styles.cardLabel}>Date</span>
+                          <span style={styles.cardLabel}>{t("Date")}</span>
                           <span>{formatDate(e.date)}</span>
                         </div>
                       </div>
 
                       <div style={styles.cardActions}>
                         <Button
+                          size="middle"
                           block
                           icon={<EditOutlined />}
                           onClick={() => handleEdit(e)}>
-                          Edit
+                          {t("Edit")}
                         </Button>
                         <Popconfirm
-                          title="Delete this expense?"
-                          description="This action cannot be undone."
-                          okText="Delete"
-                          cancelText="Cancel"
+                          title={t("Delete this expense?")}
+                          description={t("This action cannot be undone.")}
+                          okText={t("Delete")}
+                          cancelText={t("Cancel")}
                           okButtonProps={{ danger: true }}
                           onConfirm={() => handleDelete(e)}>
                           <Button
+                            size="middle"
                             block
                             className="expense-delete-btn"
                             icon={<DeleteOutlined />}
                             loading={deletingId === e.id}>
-                            Delete
+                            {t("Delete")}
                           </Button>
                         </Popconfirm>
                       </div>
@@ -840,11 +849,12 @@ const DailyExpensesPage = () => {
                 }}>
                 <Text type="secondary" style={{ fontSize: 12 }}>
                   {meta?.total
-                    ? `${((meta.page ?? page) - 1) * PAGE_SIZE + 1}–${Math.min(
-                        (meta.page ?? page) * PAGE_SIZE,
-                        meta.total,
-                      )} of ${meta.total}`
-                    : "0 expenses"}
+                    ? t("{{from}}–{{to}} of {{count}}", {
+                        from: ((meta.page ?? page) - 1) * PAGE_SIZE + 1,
+                        to: Math.min((meta.page ?? page) * PAGE_SIZE, meta.total),
+                        count: meta.total,
+                      })
+                    : t("0 expenses")}
                 </Text>
                 <Pagination
                   size="small"

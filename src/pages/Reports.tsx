@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Button,
   ConfigProvider,
@@ -40,26 +41,26 @@ const { RangePicker } = DatePicker;
 
 /* ---------- রং: বেস কালো-সাদা-ধূসর। নীল/লাল/অ্যাম্বার শুধু অর্থবোধক মার্কার হিসেবে ---------- */
 const C = {
-  INK: "#141414",
-  MUTED: "#6b6b6b",
-  LINE: "#e4e4e4",
-  TRACK: "#ececec",
+  INK: "var(--app-text)",
+  MUTED: "var(--app-muted)",
+  LINE: "var(--app-border)",
+  TRACK: "var(--app-surface-muted)",
   BLUE: "#1677ff", // ভালো / লাভ / পেইড / ক্রেডিট
-  BLUE_BG: "#e6f4ff",
+  BLUE_BG: "var(--app-blue-surface)",
   RED: "#ff4d4f", // লোকসান / বকেয়া / খরচ / ডেবিট
-  RED_BG: "#fff1f0",
+  RED_BG: "var(--app-red-surface)",
   AMBER: "#faad14", // মাঝামাঝি: বাকি / স্টকে আছে / রিটার্ন
-  GRAY: "#8c8c8c",
+  GRAY: "var(--app-muted)",
 };
 const GRAYS = [
-  "#141414",
-  "#434343",
-  "#6b6b6b",
-  "#8c8c8c",
-  "#a6a6a6",
-  "#bfbfbf",
-  "#d4d4d4",
-  "#e6e6e6",
+  "var(--app-chart-gray-1)",
+  "var(--app-chart-gray-2)",
+  "var(--app-chart-gray-3)",
+  "var(--app-chart-gray-4)",
+  "var(--app-chart-gray-5)",
+  "var(--app-chart-gray-6)",
+  "var(--app-chart-gray-7)",
+  "var(--app-chart-gray-8)",
 ];
 // খরচের ডোনাটের জন্য লাল শেড
 const REDS = [
@@ -100,18 +101,18 @@ const dot = (color: string): React.CSSProperties => ({
 });
 
 const EXPENSE_LABELS: Record<string, string> = {
-  SALARY_AND_WAGES: "বেতন ও মজুরি",
-  FACTORY_RENT: "ফ্যাক্টরি ভাড়া",
-  OFFICE_RENT: "অফিস ভাড়া",
-  UTILITIES: "ইউটিলিটি",
-  MAINTENANCE_AND_REPAIR: "রক্ষণাবেক্ষণ ও মেরামত",
-  TRANSPORTATION: "পরিবহন",
-  OFFICE_SUPPLIES: "অফিস সামগ্রী",
-  MARKETING_AND_SALES: "মার্কেটিং ও সেলস",
-  TAXES_AND_FEES: "ট্যাক্স ও ফি",
-  MISCELLANEOUS: "বিবিধ",
-  Others: "অন্যান্য",
-  uncategorized: "ক্যাটাগরিহীন",
+  SALARY_AND_WAGES: "Salaries and wages",
+  FACTORY_RENT: "Factory rent",
+  OFFICE_RENT: "Office rent",
+  UTILITIES: "Utilities",
+  MAINTENANCE_AND_REPAIR: "Maintenance and repair",
+  TRANSPORTATION: "Transportation",
+  OFFICE_SUPPLIES: "Office supplies",
+  MARKETING_AND_SALES: "Marketing and sales",
+  TAXES_AND_FEES: "Taxes and fees",
+  MISCELLANEOUS: "Miscellaneous",
+  Others: "Others",
+  uncategorized: "Uncategorized",
 };
 
 type ChartItem = { name: string; value: number; color?: string };
@@ -414,10 +415,11 @@ const Donut = ({
   palette?: string[];
 }) => {
   const exporting = useContext(ExportContext);
+  const { t } = useTranslation();
   const items = data.filter((d) => d.value > 0);
   if (!items.length)
     return (
-      <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="কোনো ডেটা নেই" />
+      <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("No data available")} />
     );
   const total = items.reduce((s, d) => s + d.value, 0);
   const colorOf = (d: ChartItem, i: number) =>
@@ -545,6 +547,7 @@ const saveFile = (url: string, name: string) => {
 
 /* ---------- Page ---------- */
 const Reports = () => {
+  const { t } = useTranslation();
   const screens = Grid.useBreakpoint();
   const phone = !screens.md;
   const live: Lay = { phone, stack: !screens.lg };
@@ -575,7 +578,7 @@ const Reports = () => {
           alignItems: "center",
           minHeight: "60vh",
         }}>
-        <Spin size="large" tip="রিপোর্ট লোড হচ্ছে..." />
+        <Spin size="small" tip={t("Loading report...")} />
       </div>
     );
   }
@@ -585,8 +588,11 @@ const Reports = () => {
   const theme = {
     token: {
       fontSize: 14,
-      colorPrimary: C.INK,
+      colorPrimary: "#4f46e5",
       colorText: C.INK,
+      colorBgContainer: "var(--app-surface)",
+      colorBgLayout: "var(--app-canvas)",
+      colorBorder: C.LINE,
       borderRadius: 6,
       controlHeight: phone ? 38 : 34,
     },
@@ -594,10 +600,10 @@ const Reports = () => {
       Table: {
         cellPaddingBlockSM: 9,
         cellPaddingInlineSM: 10,
-        headerBg: "#ffffff",
+        headerBg: "var(--app-surface)",
         headerColor: C.MUTED,
         headerSplitColor: "transparent",
-        borderColor: "#ececec",
+        borderColor: "var(--app-border)",
         fontSize: 13.5,
       },
     },
@@ -606,7 +612,7 @@ const Reports = () => {
   // ---------- Download ----------
   const handleDownload = async (type: "pdf" | "png" | "jpg") => {
     setExporting(true);
-    const hide = message.loading("ডাউনলোড তৈরি হচ্ছে...", 0);
+    const hide = message.loading(t("Preparing download..."), 0);
 
     try {
       await wait(700);
@@ -662,10 +668,10 @@ const Reports = () => {
         pdf.save(`${fileName}.pdf`);
       }
 
-      message.success("ডাউনলোড সম্পন্ন হয়েছে");
+      message.success(t("Download completed"));
     } catch (e) {
       console.error(e);
-      message.error("ডাউনলোড করা যায়নি, আবার চেষ্টা করুন");
+      message.error(t("Could not download the report. Please try again."));
     } finally {
       hide();
       setExporting(false);
@@ -674,11 +680,11 @@ const Reports = () => {
 
   // ---------- তারিখ ফিল্টার ----------
   const presets: { label: string; value: [Dayjs, Dayjs] }[] = [
-    { label: "আজ", value: [dayjs(), dayjs()] },
-    { label: "গত ৭ দিন", value: [dayjs().subtract(6, "day"), dayjs()] },
-    { label: "এই মাস", value: [dayjs().startOf("month"), dayjs()] },
+    { label: t("Today"), value: [dayjs(), dayjs()] },
+    { label: t("Last 7 days"), value: [dayjs().subtract(6, "day"), dayjs()] },
+    { label: t("This month"), value: [dayjs().startOf("month"), dayjs()] },
     {
-      label: "গত মাস",
+      label: t("Last month"),
       value: [
         dayjs().subtract(1, "month").startOf("month"),
         dayjs().subtract(1, "month").endOf("month"),
@@ -715,20 +721,20 @@ const Reports = () => {
   const phoneDateFilter = (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       <div>
-        <div style={labelStyle}>শুরুর তারিখ</div>
+        <div style={labelStyle}>{t("Start date")}</div>
         <DatePicker
           style={{ width: "100%" }}
           value={range?.[0] ?? null}
           onChange={onStart}
           disabledDate={noFuture}
           format="DD/MM/YYYY"
-          placeholder="শুরুর তারিখ বেছে নিন"
+          placeholder={t("Choose start date")}
           inputReadOnly
           allowClear
         />
       </div>
       <div>
-        <div style={labelStyle}>শেষের তারিখ</div>
+        <div style={labelStyle}>{t("End date")}</div>
         <DatePicker
           style={{ width: "100%" }}
           value={range?.[1] ?? null}
@@ -737,7 +743,7 @@ const Reports = () => {
             noFuture(d) || (!!range && d.isBefore(range[0], "day"))
           }
           format="DD/MM/YYYY"
-          placeholder="শেষের তারিখ বেছে নিন"
+          placeholder={t("Choose end date")}
           inputReadOnly
           allowClear={false}
           disabled={!range}
@@ -752,7 +758,7 @@ const Reports = () => {
           WebkitOverflowScrolling: "touch",
         }}>
         {[
-          { label: "সব সময়", value: null as [Dayjs, Dayjs] | null },
+          { label: t("All time"), value: null as [Dayjs, Dayjs] | null },
           ...presets,
         ].map((p) => {
           const active = p.value ? isActivePreset(p.value) : !range;
@@ -784,9 +790,9 @@ const Reports = () => {
       placement="bottomRight"
       menu={{
         items: [
-          { key: "pdf", icon: <FilePdfOutlined />, label: "PDF হিসেবে" },
-          { key: "png", icon: <FileImageOutlined />, label: "PNG হিসেবে" },
-          { key: "jpg", icon: <FileImageOutlined />, label: "JPG হিসেবে" },
+          { key: "pdf", icon: <FilePdfOutlined />, label: t("PDF") },
+          { key: "png", icon: <FileImageOutlined />, label: t("PNG") },
+          { key: "jpg", icon: <FileImageOutlined />, label: t("JPG") },
         ],
         onClick: ({ key }) => handleDownload(key as "pdf" | "png" | "jpg"),
       }}>
@@ -795,14 +801,14 @@ const Reports = () => {
         icon={<DownloadOutlined />}
         loading={exporting}
         disabled={!r}>
-        ডাউনলোড
+        {t("Download")}
       </Button>
     </Dropdown>
   );
 
   const periodText = r?.period?.startDate
-    ? `${r.period.startDate} থেকে ${r.period.endDate}`
-    : "সব সময়ের রিপোর্ট";
+    ? t("{{start}} to {{end}}", { start: r.period.startDate, end: r.period.endDate })
+    : t("All time");
 
   // ---------- হেডার ----------
   const header = phone ? (
@@ -822,7 +828,7 @@ const Reports = () => {
         }}>
         <div style={{ minWidth: 0 }}>
           <div style={{ fontSize: 19, fontWeight: 700, lineHeight: 1.3 }}>
-            ফাইন্যান্সিয়াল রিপোর্ট
+            {t("Financial report")}
           </div>
           <div style={{ fontSize: 13, color: C.MUTED }}>{periodText}</div>
         </div>
@@ -842,7 +848,7 @@ const Reports = () => {
       }}>
       <div>
         <div style={{ fontSize: 24, fontWeight: 700, lineHeight: 1.3 }}>
-          ফাইন্যান্সিয়াল রিপোর্ট
+          {t("Financial report")}
         </div>
         <div style={{ fontSize: 13, color: C.MUTED }}>{periodText}</div>
       </div>
@@ -870,7 +876,7 @@ const Reports = () => {
           icon={<ReloadOutlined />}
           onClick={() => setRange(null)}
           disabled={!range}>
-          মুছুন
+          {t("Clear")}
         </Button>
         {downloadBtn}
       </div>
@@ -883,7 +889,7 @@ const Reports = () => {
         <div style={{ padding: phone ? "12px 0 24px" : "20px 24px" }}>
           {header}
           <Empty
-            description="এই সময়ে কোনো রিপোর্ট পাওয়া যায়নি"
+            description={t("No report available for this period")}
             style={{ marginTop: 60 }}
           />
         </div>
@@ -907,10 +913,10 @@ const Reports = () => {
   const statusDot = isProfit ? C.BLUE : isLoss ? C.RED : C.GRAY;
   const statusBg = isProfit ? C.BLUE_BG : isLoss ? C.RED_BG : "#f5f5f5";
   const statusText = isProfit
-    ? "লাভে আছেন"
+    ? t("You are profitable")
     : isLoss
-      ? "লোকসানে আছেন"
-      : "লাভ-লোকসান সমান";
+      ? t("You are at a loss")
+      : t("Profit and loss are equal");
 
   // বর্তমান স্টক সর্বকালের, তাই পিরিয়ডের হিসাবের জন্য আলাদা
   const periodRemaining = Math.max(
@@ -923,7 +929,7 @@ const Reports = () => {
     .filter(([key]) => key !== "totalExpenses")
     .map(([key, value]) => ({
       key,
-      name: EXPENSE_LABELS[key] ?? key,
+      name: t(EXPENSE_LABELS[key] ?? key),
       amount: value as number,
     }))
     .sort((a, b) => b.amount - a.amount);
@@ -934,23 +940,23 @@ const Reports = () => {
   }));
 
   const plBars: ChartItem[] = [
-    { name: "বিক্রি", value: profitAndLoss.totalSales, color: C.INK },
+    { name: t("Sales"), value: profitAndLoss.totalSales, color: C.INK },
     { name: "COGS", value: profitAndLoss.costOfGoodsSold, color: C.GRAY },
-    { name: "Gross Profit", value: profitAndLoss.grossProfit, color: C.BLUE },
-    { name: "খরচ", value: profitAndLoss.totalExpenses, color: C.RED },
-    { name: "Net Profit", value: profitAndLoss.netProfit, color: C.BLUE },
+    { name: t("Gross profit"), value: profitAndLoss.grossProfit, color: C.BLUE },
+    { name: t("Expenses"), value: profitAndLoss.totalExpenses, color: C.RED },
+    { name: t("Net profit"), value: profitAndLoss.netProfit, color: C.BLUE },
   ]; // নেগেটিভ হলে SimpleBar নিজেই লাল করে দেয়
 
   const salesPie: ChartItem[] = [
-    { name: "পেইড", value: sales.totalPaid, color: C.BLUE },
-    { name: "বাকি", value: sales.totalRemaining, color: C.AMBER },
-    { name: "আনপেইড", value: sales.totalUnpaid, color: C.RED },
+    { name: t("Paid"), value: sales.totalPaid, color: C.BLUE },
+    { name: t("Remaining"), value: sales.totalRemaining, color: C.AMBER },
+    { name: t("Unpaid"), value: sales.totalUnpaid, color: C.RED },
   ];
 
   const trxTypeBars: ChartItem[] = [
-    { name: "Purchase", value: transactions.byType.PURCHASE, color: C.INK },
-    { name: "Payment", value: transactions.byType.PAYMENT, color: C.BLUE },
-    { name: "Return", value: transactions.byType.RETURN, color: C.AMBER },
+    { name: t("Purchase"), value: transactions.byType.PURCHASE, color: C.INK },
+    { name: t("Payments"), value: transactions.byType.PAYMENT, color: C.BLUE },
+    { name: t("Returns"), value: transactions.byType.RETURN, color: C.AMBER },
   ];
 
   const trxMethodPie: ChartItem[] = [
@@ -965,9 +971,9 @@ const Reports = () => {
   }));
 
   const ledgerColumns = (color: string) => [
-    { title: "খাত", dataIndex: "head", key: "head" },
+    { title: t("Account"), dataIndex: "head", key: "head" },
     {
-      title: "টাকা",
+      title: t("Amount"),
       dataIndex: "amount",
       key: "amount",
       align: "right" as const,
@@ -1007,7 +1013,7 @@ const Reports = () => {
         }}>
         <b style={{ color: statusDot }}>{statusText}:</b>
         <span>
-          {fmt(Math.abs(profitAndLoss.netProfit))} (বিক্রির{" "}
+          {fmt(Math.abs(profitAndLoss.netProfit))} ({t("Sales")}{" "}
           {Math.abs(comparison.profitPercentOnSales)}%)
         </span>
       </div>
@@ -1017,29 +1023,29 @@ const Reports = () => {
       <KpiStrip
         lay={lay}
         items={[
-          { title: "মোট বিক্রি", value: fmt(profitAndLoss.totalSales) },
+          { title: t("Total sales"), value: fmt(profitAndLoss.totalSales) },
           {
-            title: "মোট খরচ (COGS + Expenses)",
+            title: t("Total cost (COGS + expenses)"),
             value: fmt(comparison.totalCost),
           },
           {
-            title: "নেট প্রফিট",
+            title: t("Net profit"),
             value: fmt(profitAndLoss.netProfit),
             dotColor: statusDot,
             color: profitAndLoss.netProfit < 0 ? C.RED : C.BLUE,
           },
           {
-            title: "ক্লোজিং ব্যালেন্স",
+            title: t("Closing balance"),
             value: fmt(ledger.closingBalance),
             color: ledger.closingBalance < 0 ? C.RED : C.BLUE,
           },
           {
-            title: "মোট পাওনা (Receivable)",
+            title: t("Total receivables"),
             value: fmt(sales.totalReceivable),
             color: C.BLUE,
           },
           {
-            title: "মোট দেনা (সর্বকালের)",
+            title: t("All-time payables"),
             value: fmt(supplierAccount.totalPayable),
             color: C.RED,
           },
@@ -1054,8 +1060,8 @@ const Reports = () => {
         left={
           <>
             <SectionHead
-              title="লাভ-ক্ষতির চিত্র"
-              sub="বিক্রি থেকে নেট প্রফিট পর্যন্ত"
+              title={t("Profit and loss overview")}
+              sub={t("Sales to net profit")}
             />
             <SimpleBar data={plBars} lay={lay} />
           </>
@@ -1063,56 +1069,56 @@ const Reports = () => {
         right={
           <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
             <div>
-              <SectionHead title="লাভ-ক্ষতির হিসাব" />
+              <SectionHead title={t("Profit and loss")} />
               <KVList
                 rows={[
-                  { label: "মোট বিক্রি", value: fmt(profitAndLoss.totalSales) },
+                  { label: t("Total sales"), value: fmt(profitAndLoss.totalSales) },
                   {
-                    label: "বিক্রীত পণ্যের খরচ (COGS)",
+                    label: t("Cost of goods sold"),
                     value: fmt(profitAndLoss.costOfGoodsSold),
                   },
                   {
-                    label: "গ্রস প্রফিট",
+                    label: t("Gross profit"),
                     value: fmt(profitAndLoss.grossProfit),
                     color: profitAndLoss.grossProfit < 0 ? C.RED : C.BLUE,
                   },
-                  { label: "মোট খরচ", value: fmt(profitAndLoss.totalExpenses) },
+                  { label: t("Total expenses"), value: fmt(profitAndLoss.totalExpenses) },
                 ]}
                 total={{
-                  label: "নেট প্রফিট",
+                  label: t("Net profit"),
                   value: fmt(profitAndLoss.netProfit),
                   color: profitAndLoss.netProfit < 0 ? C.RED : C.BLUE,
                 }}
               />
             </div>
             <div>
-              <SectionHead title="তুলনামূলক বিশ্লেষণ" />
+              <SectionHead title={t("Comparative analysis")} />
               <KVList
                 rows={[
                   {
-                    label: "মোট আয় (Revenue)",
+                    label: t("Total revenue"),
                     value: fmt(comparison.totalRevenue),
                   },
                   {
-                    label: "মোট খরচ (COGS + Expenses)",
+                    label: t("Total cost (COGS + expenses)"),
                     value: fmt(comparison.totalCost),
                   },
                   {
-                    label: "গ্রস মার্জিন (বিক্রির ওপর)",
+                    label: t("Gross margin (on sales)"),
                     value: `${Number(profitAndLoss.grossMargin ?? 0).toFixed(2)}%`,
                   },
                   {
-                    label: "বিক্রির ওপর লাভ/ক্ষতি",
+                    label: t("Profit/loss on sales"),
                     value: `${Number(comparison.profitPercentOnSales ?? 0).toFixed(2)}%`,
                     color: statusDot,
                   },
                   {
-                    label: "খরচের ওপর লাভ/ক্ষতি",
+                    label: t("Profit/loss on expenses"),
                     value: `${Number(comparison.profitPercentOnCost ?? 0).toFixed(2)}%`,
                     color: statusDot,
                   },
                   {
-                    label: "ক্যাশ অবস্থা",
+                    label: t("Cash position"),
                     value: <Mark color={cashDot}>{comparison.cashStatus}</Mark>,
                   },
                 ]}
@@ -1128,21 +1134,21 @@ const Reports = () => {
         <KpiStrip
           lay={lay}
           items={[
-            { title: "মোট ইনভয়েস", value: num(sales.totalInvoices) },
-            { title: "মোট বিক্রি", value: fmt(sales.totalSales) },
+            { title: t("Total invoices"), value: num(sales.totalInvoices) },
+            { title: t("Total sales"), value: fmt(sales.totalSales) },
             {
-              title: "পেইড",
+              title: t("Paid"),
               value: fmt(sales.totalPaid),
               dotColor: C.BLUE,
               color: C.BLUE,
             },
             {
-              title: "বাকি",
+              title: t("Remaining"),
               value: fmt(sales.totalRemaining),
               dotColor: C.AMBER,
             },
             {
-              title: "আনপেইড",
+              title: t("Unpaid"),
               value: fmt(sales.totalUnpaid),
               dotColor: C.RED,
               color: C.RED,
@@ -1154,19 +1160,19 @@ const Reports = () => {
           left={
             <>
               <SectionHead
-                title="পেমেন্ট বণ্টন"
-                sub={`মোট বিক্রি ${fmt(sales.totalSales)}`}
+                title={t("Payment breakdown")}
+                sub={`${t("Total sales")} ${fmt(sales.totalSales)}`}
               />
               <Donut data={salesPie} lay={lay} />
             </>
           }
           right={
             <>
-              <SectionHead title="আদায়ের অবস্থা" />
+              <SectionHead title={t("Collection status")} />
               <KVList
                 rows={[
                   {
-                    label: "মোট পাওনা (Receivable)",
+                    label: t("Total receivables"),
                     value: fmt(sales.totalReceivable),
                     color: C.BLUE,
                   },
@@ -1174,17 +1180,17 @@ const Reports = () => {
               />
               <div style={{ marginTop: 14 }}>
                 <PRow
-                  label="পেইড"
+                  label={t("Paid")}
                   percent={pct(sales.totalPaid, sales.totalSales)}
                   color={C.BLUE}
                 />
                 <PRow
-                  label="বাকি"
+                  label={t("Remaining")}
                   percent={pct(sales.totalRemaining, sales.totalSales)}
                   color={C.AMBER}
                 />
                 <PRow
-                  label="আনপেইড"
+                  label={t("Unpaid")}
                   percent={pct(sales.totalUnpaid, sales.totalSales)}
                   color={C.RED}
                 />
@@ -1202,15 +1208,15 @@ const Reports = () => {
         left={
           <>
             <SectionHead
-              title="খরচের ভাগ"
-              sub={`মোট খরচ ${fmt(expenses.totalExpenses)}`}
+              title={t("Expense breakdown")}
+              sub={`${t("Total expenses")} ${fmt(expenses.totalExpenses)}`}
             />
             <Donut data={expensePie} lay={lay} palette={REDS} />
           </>
         }
         right={
           <>
-            <SectionHead title="ক্যাটাগরি অনুযায়ী খরচ" />
+            <SectionHead title={t("Expenses by category")} />
             {p ? (
               expenseRows.length ? (
                 <div>
@@ -1250,7 +1256,7 @@ const Reports = () => {
                       borderTop: `2px solid ${C.INK}`,
                       fontWeight: 700,
                     }}>
-                    <span>মোট</span>
+                    <span>{t("Total")}</span>
                     <span style={{ color: C.RED }}>
                       {fmt(expenses.totalExpenses)}
                     </span>
@@ -1259,7 +1265,7 @@ const Reports = () => {
               ) : (
                 <Empty
                   image={Empty.PRESENTED_IMAGE_SIMPLE}
-                  description="কোনো খরচ নেই"
+                  description={t("No expenses")}
                 />
               )
             ) : (
@@ -1269,15 +1275,15 @@ const Reports = () => {
                 rowKey="key"
                 dataSource={expenseRows}
                 columns={[
-                  { title: "ক্যাটাগরি", dataIndex: "name" },
+                  { title: t("Category"), dataIndex: "name" },
                   {
-                    title: "টাকা",
+                    title: t("Amount"),
                     dataIndex: "amount",
                     align: "right",
                     render: (v: number) => fmt(v),
                   },
                   {
-                    title: "অংশ",
+                    title: t("Share"),
                     dataIndex: "amount",
                     key: "share",
                     width: 190,
@@ -1294,7 +1300,7 @@ const Reports = () => {
                 summary={() => (
                   <Table.Summary.Row>
                     <Table.Summary.Cell index={0}>
-                      <b>মোট</b>
+                      <b>{t("Total")}</b>
                     </Table.Summary.Cell>
                     <Table.Summary.Cell index={1} align="right">
                       <b style={{ color: C.RED }}>
@@ -1316,14 +1322,14 @@ const Reports = () => {
         <KpiStrip
           lay={lay}
           items={[
-            { title: "মোট পণ্য (এন্ট্রি)", value: num(products.totalProducts) },
+            { title: t("Total products (entries)"), value: num(products.totalProducts) },
             {
-              title: "কেনা পণ্যের মোট মূল্য",
+              title: t("Total product purchase value"),
               value: fmt(products.totalAmount),
             },
-            { title: "বর্তমান স্টকের মূল্য", value: fmt(products.stockValue) },
+            { title: t("Current stock value"), value: fmt(products.stockValue) },
             {
-              title: "বর্তমান স্টক (পিস)",
+              title: t("Current stock (units)"),
               value: num(products.remainingStockQuantity),
             },
           ]}
@@ -1333,32 +1339,32 @@ const Reports = () => {
           left={
             <>
               <SectionHead
-                title="পরিমাণ"
-                sub="এই সময়ের কেনা, বিক্রি ও বাকি (পিস)"
+                title={t("Quantity")}
+                sub={t("Units purchased, sold and remaining in this period")}
               />
               <SimpleBar
                 lay={lay}
                 data={[
                   {
-                    name: "মোট কেনা",
+                    name: t("Total purchased"),
                     value: products.totalQuantity,
                     color: C.INK,
                   },
                   {
-                    name: "বিক্রিত",
+                    name: t("Sold"),
                     value: products.totalSoldQuantity,
                     color: C.BLUE,
                   },
-                  { name: "বাকি", value: periodRemaining, color: C.AMBER },
+                  { name: t("Remaining"), value: periodRemaining, color: C.AMBER },
                 ]}
               />
             </>
           }
           right={
             <>
-              <SectionHead title="স্টকের অবস্থা" />
+              <SectionHead title={t("Stock status")} />
               <PRow
-                label="বিক্রিত"
+                label={t("Sold")}
                 percent={pct(
                   products.totalSoldQuantity,
                   products.totalQuantity,
@@ -1366,7 +1372,7 @@ const Reports = () => {
                 color={C.BLUE}
               />
               <PRow
-                label="স্টকে আছে"
+                label={t("In stock")}
                 percent={pct(periodRemaining, products.totalQuantity)}
                 color={C.AMBER}
               />
@@ -1374,11 +1380,11 @@ const Reports = () => {
                 <KVList
                   rows={[
                     {
-                      label: "মোট কেনা পরিমাণ",
+                      label: t("Total quantity purchased"),
                       value: num(products.totalQuantity),
                     },
                     {
-                      label: "মোট বিক্রিত পরিমাণ",
+                      label: t("Total quantity sold"),
                       value: num(products.totalSoldQuantity),
                       color: C.BLUE,
                     },
@@ -1396,25 +1402,25 @@ const Reports = () => {
         <KpiStrip
           lay={lay}
           items={[
-            { title: "সাপ্লায়ার", value: num(supplierAccount.totalSuppliers) },
-            { title: "মোট কেনা", value: fmt(supplierAccount.totalPurchase) },
+            { title: t("Suppliers"), value: num(supplierAccount.totalSuppliers) },
+            { title: t("Total purchased"), value: fmt(supplierAccount.totalPurchase) },
             {
-              title: "পেমেন্ট",
+              title: t("Payments"),
               value: fmt(supplierAccount.totalPayment),
               color: C.BLUE,
             },
             {
-              title: "রিটার্ন",
+              title: t("Returns"),
               value: fmt(supplierAccount.totalReturn),
               dotColor: C.AMBER,
             },
             {
-              title: "এই সময়ের দেনা",
+              title: t("Payables in this period"),
               value: fmt(supplierAccount.periodPayable),
               color: C.RED,
             },
             {
-              title: "মোট দেনা (সর্বকালের)",
+              title: t("All-time payables"),
               value: fmt(supplierAccount.totalPayable),
               dotColor: C.RED,
               color: C.RED,
@@ -1426,8 +1432,8 @@ const Reports = () => {
           left={
             <>
               <SectionHead
-                title="লেনদেনের ধরন"
-                sub={`মোট ${fmt(transactions.byType.total)}`}
+                title={t("Transaction types")}
+                sub={`${t("Total")} ${fmt(transactions.byType.total)}`}
               />
               <SimpleBar data={trxTypeBars} lay={lay} />
             </>
@@ -1435,8 +1441,8 @@ const Reports = () => {
           right={
             <>
               <SectionHead
-                title="পেমেন্ট মাধ্যম"
-                sub={`মোট ${fmt(transactions.byPaymentMethod.total)}`}
+                title={t("Payment methods")}
+                sub={`${t("Total")} ${fmt(transactions.byPaymentMethod.total)}`}
               />
               <Donut data={trxMethodPie} lay={lay} palette={BLUES} />
             </>
@@ -1482,7 +1488,7 @@ const Reports = () => {
           ) : (
             <Empty
               image={Empty.PRESENTED_IMAGE_SIMPLE}
-              description="কোনো এন্ট্রি নেই"
+              description={t("No entries")}
             />
           )
         ) : (
@@ -1516,16 +1522,16 @@ const Reports = () => {
             ledger.credit.total,
             C.BLUE,
             C.BLUE_BG,
-            "ক্রেডিট (টাকা আসা)",
-            "মোট ক্রেডিট",
+            t("Credit (money in)"),
+            t("Total credit"),
           )}
           right={ledgerSide(
             ledger.debit.entries,
             ledger.debit.total,
             C.RED,
             C.RED_BG,
-            "ডেবিট (টাকা যাওয়া)",
-            "মোট ডেবিট",
+            t("Debit (money out)"),
+            t("Total debit"),
           )}
         />
         <div
@@ -1542,7 +1548,7 @@ const Reports = () => {
           }}>
           <div>
             <div style={{ fontSize: 12.5, color: C.MUTED }}>
-              ক্লোজিং ব্যালেন্স
+              {t("Closing balance")}
             </div>
             <div
               style={{
@@ -1574,22 +1580,22 @@ const Reports = () => {
   const ex = exporting ? build(DESKTOP) : null;
 
   const tabs = [
-    { key: "overview", label: "সারসংক্ষেপ", node: ui.overview },
-    { key: "sales", label: "বিক্রি", node: ui.salesT },
-    { key: "expenses", label: "খরচ", node: ui.expensesT },
-    { key: "products", label: "পণ্য ও স্টক", node: ui.productsT },
-    { key: "supplier", label: "সাপ্লায়ার ও লেনদেন", node: ui.supplierT },
-    { key: "ledger", label: "লেজার", node: ui.ledgerT },
+    { key: "overview", label: t("Summary"), node: ui.overview },
+    { key: "sales", label: t("Sales"), node: ui.salesT },
+    { key: "expenses", label: t("Expenses"), node: ui.expensesT },
+    { key: "products", label: t("Products & stock"), node: ui.productsT },
+    { key: "supplier", label: t("Suppliers & transactions"), node: ui.supplierT },
+    { key: "ledger", label: t("Ledger"), node: ui.ledgerT },
   ];
   const activeNode = (tabs.find((t) => t.key === tab) ?? tabs[0]).node;
 
   const exportSections = ex
     ? [
-        { title: "বিক্রি", content: ex.salesT },
-        { title: "খরচ", content: ex.expensesT },
-        { title: "পণ্য ও স্টক", content: ex.productsT },
-        { title: "সাপ্লায়ার ও লেনদেন", content: ex.supplierT },
-        { title: "লেজার", content: ex.ledgerT },
+        { title: t("Sales"), content: ex.salesT },
+        { title: t("Expenses"), content: ex.expensesT },
+        { title: t("Products & stock"), content: ex.productsT },
+        { title: t("Suppliers & transactions"), content: ex.supplierT },
+        { title: t("Ledger"), content: ex.ledgerT },
       ]
     : [];
 
@@ -1635,20 +1641,21 @@ const Reports = () => {
           <ExportContext.Provider value={true}>
             <div
               ref={exportRef}
+              className="reports-export-light"
               style={{ width: 1200, background: "#fff", color: C.INK }}>
               <div data-pdf-page style={{ padding: 24, background: "#fff" }}>
                 <div style={{ fontSize: 24, fontWeight: 700 }}>
-                  ফাইন্যান্সিয়াল রিপোর্ট
+                  {t("Financial report")}
                 </div>
                 <div style={{ fontSize: 13, color: C.MUTED }}>
                   {periodText}
-                  {" | তৈরির সময়: "}
+                  {" | "}{t("Report generated at:")}{" "}
                   {dayjs().format("DD MMM YYYY, hh:mm A")}
                 </div>
                 <div style={{ marginTop: 12 }}>
                   {ex.banner}
                   {ex.kpiRow}
-                  {exportTitle("সারসংক্ষেপ")}
+                  {exportTitle(t("Summary"))}
                   {ex.overview}
                 </div>
               </div>

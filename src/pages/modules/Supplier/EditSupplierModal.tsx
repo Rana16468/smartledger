@@ -5,6 +5,7 @@ import {
   useUpdateSupplierMutation,
 } from "../../../redux/features/supplierApi";
 import { getApiErrorMessage } from "./getApiErrorMessage";
+import { useTranslation } from "react-i18next";
 
 interface IEditSupplierModalProps {
   open: boolean;
@@ -24,6 +25,7 @@ const EditSupplierModal = ({
   supplierId,
   onClose,
 }: IEditSupplierModalProps) => {
+  const { t } = useTranslation();
   const [form] = Form.useForm<IEditSupplierForm>();
   const [messageApi, contextHolder] = message.useMessage();
 
@@ -68,7 +70,7 @@ const EditSupplierModal = ({
       address === (supplier.address ?? "");
 
     if (unchanged) {
-      messageApi.info("No changes to save");
+      messageApi.info(t("No changes to save"));
       onClose();
       return;
     }
@@ -81,11 +83,11 @@ const EditSupplierModal = ({
 
     try {
       await updateSupplier({ id: supplierId, ...payload }).unwrap();
-      messageApi.success("Supplier updated successfully");
+      messageApi.success(t("Supplier updated successfully"));
       onClose();
       // invalidatesTags: ["supplier"] থাকায় টেবিল নিজে থেকেই refresh হবে
     } catch (err) {
-      messageApi.error(getApiErrorMessage(err, "Failed to update supplier."));
+      messageApi.error(getApiErrorMessage(err, t("Failed to update supplier.")));
     }
   };
 
@@ -93,11 +95,11 @@ const EditSupplierModal = ({
     <>
       {contextHolder}
       <Modal
-        title="Edit Supplier"
+        title={t("Edit Supplier")}
         open={open}
         onCancel={onClose}
         onOk={() => form.submit()}
-        okText="Save changes"
+        okText={t("Save changes")}
         confirmLoading={isUpdating}
         okButtonProps={{ disabled: !supplier || isFetching || isError }}
         cancelButtonProps={{ disabled: isUpdating }}
@@ -109,14 +111,14 @@ const EditSupplierModal = ({
             type="error"
             showIcon
             style={{ marginTop: 16 }}
-            message="Could not load supplier"
+            message={t("Could not load supplier")}
             description={getApiErrorMessage(
               error,
-              "Failed to load supplier details."
+              t("Failed to load supplier details.")
             )}
             action={
               <Button size="small" onClick={() => refetch()}>
-                Retry
+                {t("Retry")}
               </Button>
             }
           />
@@ -130,38 +132,38 @@ const EditSupplierModal = ({
             requiredMark="optional"
             style={{ marginTop: 16, display: isError ? "none" : undefined }}>
             <Form.Item
-              label="Company Name"
+              label={t("Company Name")}
               name="companyName"
               rules={[
                 {
                   required: true,
                   whitespace: true,
-                  message: "Company name is required",
+                  message: t("Company name is required"),
                 },
               ]}>
-              <Input placeholder="e.g. Pragati Enterprise" />
+              <Input placeholder={t("e.g. Pragati Enterprise")} />
             </Form.Item>
 
-            <Form.Item label="Contact Person" name="name">
-              <Input placeholder="e.g. Mohammad Rana" />
+            <Form.Item label={t("Contact Person")} name="name">
+              <Input placeholder={t("e.g. Mohammad Rana")} />
             </Form.Item>
 
             <Form.Item
-              label="Phone"
+              label={t("Phone")}
               name="phone"
               rules={[
                 {
                   pattern: /^(\+?88)?01[3-9]\d{8}$/,
-                  message: "Enter a valid Bangladeshi phone number",
+                  message: t("Enter a valid Bangladeshi phone number"),
                 },
               ]}>
-              <Input placeholder="e.g. 01828177983" />
+              <Input placeholder={t("e.g. 01828177983")} />
             </Form.Item>
 
-            <Form.Item label="Address" name="address">
+            <Form.Item label={t("Address")} name="address">
               <Input.TextArea
                 rows={2}
-                placeholder="e.g. Thakurgaon Road, Thakurgaon"
+                placeholder={t("e.g. Thakurgaon Road, Thakurgaon")}
               />
             </Form.Item>
           </Form>

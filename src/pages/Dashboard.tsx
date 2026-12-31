@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import { ConfigProvider, DatePicker, Empty, Grid, Spin, Table } from 'antd';
+import { DatePicker, Empty, Grid, Spin, Table } from 'antd';
+import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   ArrowDownOutlined, ArrowUpOutlined, BankOutlined, DollarOutlined, FileTextOutlined, FundOutlined,
   InboxOutlined, PercentageOutlined, RiseOutlined, ShoppingCartOutlined, WalletOutlined,
@@ -14,18 +16,17 @@ import ErrorPage from '../components/Error/ErrorPage';
 const { RangePicker } = DatePicker;
 
 
-const INK = '#111827';
-const MUTED = '#6b7280';
-const LINE = '#e5e7eb';
-const TRACK = '#eef0f4';
-const HEAD_BG = '#f8fafc';
+const INK = 'var(--app-text)';
+const MUTED = 'var(--app-muted)';
+const LINE = 'var(--app-border)';
+const TRACK = 'var(--app-surface-muted)';
 
 const BLUE = '#2563eb'; // primary / sales / income
 const GREEN = '#16a34a'; // profit / paid / collected
 const RED = '#dc2626'; // loss / due / unpaid
 const AMBER = '#f59e0b'; // partial / cost
 const ORANGE = '#f97316'; // expenses / outgoing
-const VIOLET = '#7c3aed'; // stock / suppliers
+const VIOLET = '#4f46e5'; // stock / suppliers
 const TEAL = '#0d9488'; // cash
 const SLATE = '#64748b';
 const NEUTRAL = '#9ca3af';
@@ -48,27 +49,14 @@ const fmt = (n?: number | null) => {
 const compact = (n: number) =>
   new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
 
-const EXPENSE_LABELS: Record<string, string> = {
-  SALARY_AND_WAGES: 'বেতন ও মজুরি',
-  FACTORY_RENT: 'ফ্যাক্টরি ভাড়া',
-  OFFICE_RENT: 'অফিস ভাড়া',
-  UTILITIES: 'ইউটিলিটি',
-  MAINTENANCE_AND_REPAIR: 'রক্ষণাবেক্ষণ',
-  TRANSPORTATION: 'পরিবহন',
-  OFFICE_SUPPLIES: 'অফিস সামগ্রী',
-  MARKETING_AND_SALES: 'মার্কেটিং',
-  TAXES_AND_FEES: 'ট্যাক্স ও ফি',
-  MISCELLANEOUS: 'বিবিধ',
-  Others: 'অন্যান্য',
+const STATUS: Record<string, { color: string }> = {
+  PAID: { color: GREEN },
+  REMAINING: { color: AMBER },
+  UNPAID: { color: RED },
 };
 
-const STATUS: Record<string, { color: string; text: string }> = {
-  PAID: { color: GREEN, text: 'পেইড' },
-  REMAINING: { color: AMBER, text: 'বাকি' },
-  UNPAID: { color: RED, text: 'আনপেইড' },
-};
-
-const customerName = (n?: string) => (!n || n === 'xxxxx' ? 'নামহীন' : n);
+const customerName = (n?: string, fallback = 'Unnamed') =>
+  !n || n === 'xxxxx' ? fallback : n;
 
 type Lay = { phone: boolean; stack: boolean; wide: boolean };
 
@@ -85,7 +73,7 @@ const Dot = ({ color, size = 8 }: { color: string; size?: number }) => (
 const Card = ({ children, pad = 14 }: { children: React.ReactNode; pad?: number }) => (
   <div
     style={{
-      background: '#fff', border: `1px solid ${LINE}`, borderRadius: 10, padding: pad, minWidth: 0,
+      background: 'var(--app-surface)', border: `1px solid ${LINE}`, borderRadius: 14, padding: pad, minWidth: 0,
       boxShadow: '0 1px 2px rgba(16,24,40,0.04)',
     }}
   >
@@ -140,7 +128,7 @@ const KpiGrid = ({ items, lay }: { items: KpiItem[]; lay: Lay }) => {
         <div
           key={it.title}
           style={{
-            background: '#fff', border: `1px solid ${LINE}`, borderRadius: 10, minWidth: 0,
+            background: 'var(--app-surface)', border: `1px solid ${LINE}`, borderRadius: 14, minWidth: 0,
             padding: lay.phone ? '9px 10px' : '10px 12px', boxShadow: '0 1px 2px rgba(16,24,40,0.04)',
             display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8,
           }}
@@ -180,7 +168,8 @@ type MRow = {
 };
 
 const MobileList = ({ rows, ranked = true }: { rows: MRow[]; ranked?: boolean }) => {
-  if (!rows.length) return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="ডেটা নেই" />;
+  const { t } = useTranslation();
+  if (!rows.length) return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("No data")} />;
   return (
     <div>
       {rows.map((r, i) => (
@@ -215,6 +204,7 @@ const MobileList = ({ rows, ranked = true }: { rows: MRow[]; ranked?: boolean })
 
 /* ---------- Page ---------- */
 const Dashboard = () => {
+  const { t } = useTranslation();
   const screens = Grid.useBreakpoint();
   const phone = !screens.md;
   const lay: Lay = { phone, stack: !screens.lg, wide: !!screens.xl };
@@ -233,33 +223,12 @@ const Dashboard = () => {
   if (isLoading) {
     return (
       <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
-        <Spin size="large" tip="ড্যাশবোর্ড লোড হচ্ছে..." />
+        <Spin size="small" tip={t("Loading dashboard…")} />
       </div>
     );
   }
 
   const d = data?.data;
-
-  const theme = {
-    token: {
-      fontSize: 13,
-      colorPrimary: BLUE,
-      colorText: INK,
-      borderRadius: 6,
-      controlHeight: phone ? 36 : 32,
-    },
-    components: {
-      Table: {
-        cellPaddingBlockSM: 6,
-        cellPaddingInlineSM: 8,
-        headerBg: HEAD_BG,
-        headerColor: MUTED,
-        headerSplitColor: 'transparent',
-        borderColor: TRACK,
-        fontSize: 12.5,
-      },
-    },
-  };
 
   /* Phone: turn the range-picker popup into a full-width bottom sheet */
   const pickerCss = (
@@ -290,11 +259,11 @@ const Dashboard = () => {
       style={{ width: phone ? '100%' : 250 }}
       disabledDate={(c) => c.isAfter(dayjs(), 'day')}
       presets={[
-        { label: 'আজ', value: [dayjs(), dayjs()] },
-        { label: 'গত ৭ দিন', value: [dayjs().subtract(6, 'day'), dayjs()] },
-        { label: 'এই মাস', value: [dayjs().startOf('month'), dayjs()] },
+        { label: t('Today'), value: [dayjs(), dayjs()] },
+        { label: t('Last 7 days'), value: [dayjs().subtract(6, 'day'), dayjs()] },
+        { label: t('This month'), value: [dayjs().startOf('month'), dayjs()] },
         {
-          label: 'গত মাস',
+          label: t('Last month'),
           value: [dayjs().subtract(1, 'month').startOf('month'), dayjs().subtract(1, 'month').endOf('month')],
         },
       ]}
@@ -303,13 +272,11 @@ const Dashboard = () => {
 
   if (!d) {
     return (
-      <ConfigProvider theme={theme}>
-        <div style={{ padding: phone ? '12px 12px' : '16px 20px', minHeight: '100vh' }}>
+      <div style={{ padding: phone ? '12px 12px' : '16px 20px', minHeight: '100vh' }}>
           {pickerCss}
           <div style={{ marginBottom: 16 }}>{picker}</div>
-          <Empty description="কোনো ডেটা পাওয়া যায়নি" style={{ marginTop: 60 }} />
-        </div>
-      </ConfigProvider>
+          <Empty description={t("No data available")} style={{ marginTop: 60 }} />
+      </div>
     );
   }
 
@@ -319,7 +286,7 @@ const Dashboard = () => {
   const isProfit = kpis.netProfit > 0;
   const isLoss = kpis.netProfit < 0;
   const statusColor = isProfit ? GREEN : isLoss ? RED : NEUTRAL;
-  const statusLabel = isProfit ? 'লাভে আছেন' : isLoss ? 'লোকসানে আছেন' : 'লাভ-লোকসান সমান';
+  const statusLabel = isProfit ? t('At a profit') : isLoss ? t('At a loss') : t('Break-even');
   const signColor = (v: number) => (v > 0 ? GREEN : v < 0 ? RED : NEUTRAL);
   const growth: number | null = kpis.revenueGrowth ?? null;
   const cashTotal = cashFlow.incoming + cashFlow.outgoing;
@@ -327,7 +294,7 @@ const Dashboard = () => {
   const outPct = cashTotal ? 100 - inPct : 0;
 
   const expenseShare = (topExpenses ?? []).map((e: any) => ({
-    name: EXPENSE_LABELS[e.category] ?? e.category,
+    name: e.category,
     value: e.amount,
     percent: e.percent,
   }));
@@ -340,35 +307,35 @@ const Dashboard = () => {
 
   /* ---------- KPIs (all 12, nothing dropped) ---------- */
   const kpiItems: KpiItem[] = [
-    { title: 'মোট বিক্রি', value: fmt(kpis.totalSales), icon: <DollarOutlined />, color: BLUE, footer: `${kpis.totalInvoices} টি ইনভয়েস` },
+    { title: t('Total sales'), value: fmt(kpis.totalSales), icon: <DollarOutlined />, color: BLUE, footer: t('Invoice count: {{count}}', { count: kpis.totalInvoices }) },
     {
-      title: 'নেট প্রফিট', value: fmt(kpis.netProfit), icon: isLoss ? <ArrowDownOutlined /> : <ArrowUpOutlined />,
+      title: t('Net profit'), value: fmt(kpis.netProfit), icon: isLoss ? <ArrowDownOutlined /> : <ArrowUpOutlined />,
       color: statusColor, negative: kpis.netProfit < 0, footer: statusLabel,
     },
     {
-      title: 'গ্রস প্রফিট', value: fmt(kpis.grossProfit), icon: <RiseOutlined />, color: signColor(kpis.grossProfit),
-      negative: kpis.grossProfit < 0, footer: 'বিক্রি − কেনা খরচ',
+      title: t('Gross profit'), value: fmt(kpis.grossProfit), icon: <RiseOutlined />, color: signColor(kpis.grossProfit),
+      negative: kpis.grossProfit < 0, footer: t('Sales minus purchase cost'),
     },
-    { title: 'আদায় হয়েছে', value: fmt(kpis.collected), icon: <WalletOutlined />, color: GREEN, footer: `বাকি: ${fmt(kpis.due)}` },
-    { title: 'মোট খরচ', value: fmt(kpis.totalExpenses), icon: <FundOutlined />, color: ORANGE, footer: 'নির্বাচিত সময়ে' },
-    { title: 'কেনা খরচ (COGS)', value: fmt(kpis.cogs), icon: <ShoppingCartOutlined />, color: AMBER, footer: 'বিক্রিত পণ্যের কেনা দাম' },
+    { title: t('Collected'), value: fmt(kpis.collected), icon: <WalletOutlined />, color: GREEN, footer: t('Due: {{amount}}', { amount: fmt(kpis.due) }) },
+    { title: t('Total expenses'), value: fmt(kpis.totalExpenses), icon: <FundOutlined />, color: ORANGE, footer: t('Selected period') },
+    { title: t('Cost of goods sold'), value: fmt(kpis.cogs), icon: <ShoppingCartOutlined />, color: AMBER, footer: t('Purchase cost of sold products') },
     {
-      title: 'গ্রস মার্জিন', value: `${kpis.grossMargin ?? 0}%`, icon: <PercentageOutlined />,
-      color: signColor(kpis.grossProfit), negative: kpis.grossProfit < 0, footer: 'বিক্রির তুলনায়',
-    },
-    {
-      title: 'প্রফিট মার্জিন', value: `${kpis.profitMargin ?? 0}%`, icon: <PercentageOutlined />,
-      color: signColor(kpis.netProfit), negative: kpis.netProfit < 0, footer: 'বিক্রির তুলনায়',
+      title: t('Gross margin'), value: `${kpis.grossMargin ?? 0}%`, icon: <PercentageOutlined />,
+      color: signColor(kpis.grossProfit), negative: kpis.grossProfit < 0, footer: t('Compared with sales'),
     },
     {
-      title: 'রেভিনিউ গ্রোথ', value: growth === null ? '—' : `${growth > 0 ? '+' : ''}${growth}%`,
+      title: t('Profit margin'), value: `${kpis.profitMargin ?? 0}%`, icon: <PercentageOutlined />,
+      color: signColor(kpis.netProfit), negative: kpis.netProfit < 0, footer: t('Compared with sales'),
+    },
+    {
+      title: t('Revenue growth'), value: growth === null ? '—' : `${growth > 0 ? '+' : ''}${growth}%`,
       icon: growth !== null && growth < 0 ? <ArrowDownOutlined /> : <RiseOutlined />,
       color: growth !== null && growth < 0 ? RED : BLUE, negative: growth !== null && growth < 0,
-      footer: growth === null ? 'তুলনার ডেটা নেই' : 'আগের পিরিয়ডের তুলনায়',
+      footer: growth === null ? t('No comparison data') : t('Compared with previous period'),
     },
-    { title: 'মোট পাওনা', value: fmt(kpis.totalReceivables), icon: <BankOutlined />, color: BLUE, footer: 'সর্বকালের' },
-    { title: 'মোট দেনা', value: fmt(kpis.totalPayables), icon: <FileTextOutlined />, color: RED, footer: 'সর্বকালের' },
-    { title: 'স্টকের মূল্য', value: fmt(kpis.stockValue), icon: <InboxOutlined />, color: VIOLET, footer: 'কেনা দামে বর্তমান স্টক' },
+    { title: t('Total receivables'), value: fmt(kpis.totalReceivables), icon: <BankOutlined />, color: BLUE, footer: t('All time') },
+    { title: t('Total payables'), value: fmt(kpis.totalPayables), icon: <FileTextOutlined />, color: RED, footer: t('All time') },
+    { title: t('Stock value'), value: fmt(kpis.stockValue), icon: <InboxOutlined />, color: VIOLET, footer: t('Current stock at purchase price') },
   ];
 
   /* ---------- Header ---------- */
@@ -381,9 +348,9 @@ const Dashboard = () => {
     >
       <div style={{ minWidth: 0 }}>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
-          <span style={{ fontSize: phone ? 18 : 20, fontWeight: 700, color: INK, lineHeight: 1.3 }}>ড্যাশবোর্ড</span>
+          <span style={{ fontSize: phone ? 18 : 20, fontWeight: 700, color: INK, lineHeight: 1.3 }}>{t('Dashboard')}</span>
           <span style={{ fontSize: 12.5, color: MUTED }}>
-            {d.period.startDate} থেকে {d.period.endDate}
+            {d.period.startDate} {t('to')} {d.period.endDate}
           </span>
         </div>
         <div style={{ marginTop: 6, display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, flexWrap: 'wrap' }}>
@@ -392,8 +359,8 @@ const Dashboard = () => {
             {statusLabel}
           </Pill>
           <span style={{ color: MUTED }}>
-            নেট {isLoss ? 'ক্ষতি' : 'লাভ'} <b style={{ color: INK }}>{fmt(Math.abs(kpis.netProfit))}</b>
-            {' · '}মার্জিন <b style={{ color: INK }}>{kpis.profitMargin ?? 0}%</b>
+            {t('Total profit')} {isLoss ? t('Loss') : t('Profit')} <b style={{ color: INK }}>{fmt(Math.abs(kpis.netProfit))}</b>
+            {' · '}{t('Margin')} <b style={{ color: INK }}>{kpis.profitMargin ?? 0}%</b>
           </span>
         </div>
       </div>
@@ -404,7 +371,7 @@ const Dashboard = () => {
   /* ---------- Left side: charts ---------- */
   const trendCard = (
     <Card>
-      <SectionHead title="আয় বনাম খরচ" sub="শেষ ৬ মাস" color={BLUE} />
+      <SectionHead title={t('Income vs expenses')} sub={t('Last 6 months')} color={BLUE} />
       <ResponsiveContainer width="100%" height={phone ? 200 : 190}>
         <BarChart data={incomeVsExpenses} barGap={3} margin={{ left: phone ? -18 : -14, right: 4, top: 4 }}>
           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={LINE} />
@@ -412,8 +379,8 @@ const Dashboard = () => {
           <YAxis tickLine={false} axisLine={false} tickFormatter={compact} tick={{ fontSize: 11.5, fill: MUTED }} />
           <Tooltip formatter={(v: any) => fmt(Number(v))} cursor={{ fill: 'rgba(0,0,0,0.04)' }} />
           <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12 }} />
-          <Bar dataKey="income" name="আয়" fill={BLUE} radius={[3, 3, 0, 0]} maxBarSize={22} />
-          <Bar dataKey="expenses" name="খরচ" fill={ORANGE} radius={[3, 3, 0, 0]} maxBarSize={22} />
+          <Bar dataKey="income" name={t('Income')} fill={BLUE} radius={[3, 3, 0, 0]} maxBarSize={22} />
+          <Bar dataKey="expenses" name={t('Expense')} fill={ORANGE} radius={[3, 3, 0, 0]} maxBarSize={22} />
         </BarChart>
       </ResponsiveContainer>
     </Card>
@@ -421,7 +388,7 @@ const Dashboard = () => {
 
   const donutCard = (
     <Card>
-      <SectionHead title="খরচের ভাগ" sub={`মোট খরচ ${fmt(expenseTotal)}`} color={ORANGE} />
+      <SectionHead title={t('Expense breakdown')} sub={t('Total expenses {{amount}}', { amount: fmt(expenseTotal) })} color={ORANGE} />
       {expenseShare.length ? (
         <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: phone ? 'wrap' : 'nowrap' }}>
           <div style={{ position: 'relative', width: 128, height: 128, flexShrink: 0 }}>
@@ -448,7 +415,7 @@ const Dashboard = () => {
                 justifyContent: 'center', pointerEvents: 'none', lineHeight: 1.25,
               }}
             >
-              <span style={{ color: MUTED, fontSize: 11 }}>মোট</span>
+              <span style={{ color: MUTED, fontSize: 11 }}>{t('Total')}</span>
               <span style={{ fontWeight: 700, fontSize: 13.5 }}>৳{compact(expenseTotal)}</span>
             </div>
           </div>
@@ -467,7 +434,7 @@ const Dashboard = () => {
           </div>
         </div>
       ) : (
-        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="এই সময়ে কোনো খরচ নেই" />
+        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('No expenses in this period')} />
       )}
     </Card>
   );
@@ -484,20 +451,20 @@ const Dashboard = () => {
 
   const cashCard = (
     <Card>
-      <SectionHead title="ক্যাশ ফ্লো" sub="নির্বাচিত সময়ে" color={TEAL} />
+      <SectionHead title={t('Cash flow')} sub={t('Selected period')} color={TEAL} />
       <div style={{ display: 'flex', height: 8, borderRadius: 4, overflow: 'hidden', background: TRACK, marginBottom: 8 }}>
         <div style={{ width: `${inPct}%`, background: BLUE }} />
         <div style={{ width: `${outPct}%`, background: ORANGE }} />
       </div>
-      {cashRow(`ইনকামিং (${inPct}%)`, fmt(cashFlow.incoming), BLUE)}
-      {cashRow(`আউটগোয়িং (${outPct}%)`, fmt(cashFlow.outgoing), ORANGE)}
+      {cashRow(t('Incoming ({{percent}}%)', { percent: inPct }), fmt(cashFlow.incoming), BLUE)}
+      {cashRow(t('Outgoing ({{percent}}%)', { percent: outPct }), fmt(cashFlow.outgoing), ORANGE)}
       <div
         style={{
           marginTop: 8, padding: '8px 12px', borderRadius: 8, display: 'flex', justifyContent: 'space-between',
           alignItems: 'center', background: cashFlow.net >= 0 ? `${GREEN}12` : `${RED}10`,
         }}
       >
-        <span style={{ fontSize: 13, fontWeight: 600 }}>নেট ক্যাশ</span>
+        <span style={{ fontSize: 13, fontWeight: 600 }}>{t('Net cash')}</span>
         <span style={{ fontSize: 15, fontWeight: 700, color: cashFlow.net >= 0 ? GREEN : RED }}>
           {fmt(cashFlow.net)}
         </span>
@@ -512,17 +479,17 @@ const Dashboard = () => {
     render: (_: any, __: any, i: number) => <span style={{ color: MUTED }}>{i + 1}</span>,
   };
   const num = { fontVariantNumeric: 'tabular-nums' as const };
-  const emptyTbl = <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="ডেটা নেই" />;
+  const emptyTbl = <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('No data')} />;
 
   const customersContent = phone ? (
     <MobileList
       rows={customers.map((r, i) => ({
         key: `${r.name}-${i}`,
-        title: customerName(r.name),
+        title: customerName(r.name, t('Unnamed')),
         right: fmt(r.sales),
         meta: [
-          { label: 'ইনভয়েস', value: r.invoices },
-          { label: 'বাকি', value: <span style={{ color: r.due > 0 ? RED : INK, fontWeight: 600 }}>{fmt(r.due)}</span> },
+          { label: t('Invoices'), value: r.invoices },
+          { label: t('Due'), value: <span style={{ color: r.due > 0 ? RED : INK, fontWeight: 600 }}>{fmt(r.due)}</span> },
         ],
       }))}
     />
@@ -536,11 +503,11 @@ const Dashboard = () => {
       locale={{ emptyText: emptyTbl }}
       columns={[
         rankCol,
-        { title: 'কাস্টমার', dataIndex: 'name', ellipsis: true, render: (v: string) => <b>{customerName(v)}</b> },
-        { title: 'ইনভয়েস', dataIndex: 'invoices', align: 'center', width: 70 },
-        { title: 'বিক্রি', dataIndex: 'sales', align: 'right', render: (v: number) => <span style={num}>{fmt(v)}</span> },
+        { title: t('Customer'), dataIndex: 'name', ellipsis: true, render: (v: string) => <b>{customerName(v, t('Unnamed'))}</b> },
+        { title: t('Invoices'), dataIndex: 'invoices', align: 'center', width: 70 },
+        { title: t('Sales'), dataIndex: 'sales', align: 'right', render: (v: number) => <span style={num}>{fmt(v)}</span> },
         {
-          title: 'বাকি', dataIndex: 'due', align: 'right',
+          title: t('Due'), dataIndex: 'due', align: 'right',
           render: (v: number) => (
             <span style={{ ...num, color: v > 0 ? RED : MUTED, fontWeight: v > 0 ? 600 : 400 }}>{fmt(v)}</span>
           ),
@@ -561,8 +528,8 @@ const Dashboard = () => {
       locale={{ emptyText: emptyTbl }}
       columns={[
         rankCol,
-        { title: 'সাপ্লায়ার', dataIndex: 'name', ellipsis: true, render: (v: string) => <b>{v}</b> },
-        { title: 'মোট কেনা', dataIndex: 'purchase', align: 'right', render: (v: number) => <span style={num}>{fmt(v)}</span> },
+        { title: t('Supplier'), dataIndex: 'name', ellipsis: true, render: (v: string) => <b>{v}</b> },
+        { title: t('Total purchases'), dataIndex: 'purchase', align: 'right', render: (v: number) => <span style={num}>{fmt(v)}</span> },
       ]}
     />
   );
@@ -572,8 +539,8 @@ const Dashboard = () => {
       rows={products.map((r, i) => ({
         key: `${r.name}-${i}`,
         title: r.name || '—',
-        right: `${r.sold} পিস`,
-        meta: [{ label: 'কেনা দাম', value: fmt(r.price) }],
+        right: `${r.sold} ${t('Units')}`,
+        meta: [{ label: t('Purchase price'), value: fmt(r.price) }],
       }))}
     />
   ) : (
@@ -586,15 +553,15 @@ const Dashboard = () => {
       locale={{ emptyText: emptyTbl }}
       columns={[
         rankCol,
-        { title: 'পণ্য', dataIndex: 'name', ellipsis: true, render: (v: string) => <b>{v || '—'}</b> },
-        { title: 'বিক্রি (পিস)', dataIndex: 'sold', align: 'center', width: 90 },
-        { title: 'কেনা দাম', dataIndex: 'price', align: 'right', render: (v: number) => <span style={num}>{fmt(v)}</span> },
+        { title: t('Products'), dataIndex: 'name', ellipsis: true, render: (v: string) => <b>{v || '—'}</b> },
+        { title: `${t('Sales')} (${t('Units')})`, dataIndex: 'sold', align: 'center', width: 90 },
+        { title: t('Purchase price'), dataIndex: 'price', align: 'right', render: (v: number) => <span style={num}>{fmt(v)}</span> },
       ]}
     />
   );
 
   const statusPill = (s: string) => (
-    <Pill color={STATUS[s]?.color ?? NEUTRAL}>{STATUS[s]?.text ?? s}</Pill>
+    <Pill color={STATUS[s]?.color ?? NEUTRAL}>{s}</Pill>
   );
 
   const invoicesContent = phone ? (
@@ -602,11 +569,11 @@ const Dashboard = () => {
       ranked={false}
       rows={invoices.map((r) => ({
         key: String(r.id),
-        title: customerName(r.customerName),
+        title: customerName(r.customerName, t('Unnamed')),
         right: fmt(r.amount),
         meta: [
-          { label: 'তারিখ', value: r.date },
-          { label: 'অবস্থা', value: statusPill(r.status) },
+          { label: t('Recent date'), value: r.date },
+          { label: t('State'), value: statusPill(r.status) },
         ],
       }))}
     />
@@ -617,21 +584,21 @@ const Dashboard = () => {
       scroll={{ y: tableY }}
       rowKey="id"
       dataSource={invoices}
-      locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="কোনো ইনভয়েস নেই" /> }}
+      locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('No invoices')} /> }}
       columns={[
-        { title: 'তারিখ', dataIndex: 'date', width: 92 },
-        { title: 'কাস্টমার', dataIndex: 'customerName', ellipsis: true, render: (v: string) => customerName(v) },
-        { title: 'অবস্থা', dataIndex: 'status', width: 84, render: (s: string) => statusPill(s) },
-        { title: 'টাকা', dataIndex: 'amount', align: 'right', render: (v: number) => <b style={num}>{fmt(v)}</b> },
+        { title: t('Recent date'), dataIndex: 'date', width: 92 },
+        { title: t('Customer'), dataIndex: 'customerName', ellipsis: true, render: (v: string) => customerName(v, t('Unnamed')) },
+        { title: t('State'), dataIndex: 'status', width: 84, render: (s: string) => statusPill(s) },
+        { title: t('Amount'), dataIndex: 'amount', align: 'right', render: (v: number) => <b style={num}>{fmt(v)}</b> },
       ]}
     />
   );
 
   const sections = [
-    { key: 'customers', title: 'টপ ৫ কাস্টমার', color: BLUE, count: customers.length, node: customersContent },
-    { key: 'suppliers', title: 'টপ ৫ সাপ্লায়ার (কেনা অনুযায়ী)', color: VIOLET, count: suppliers.length, node: suppliersContent },
-    { key: 'products', title: 'সবচেয়ে বেশি বিক্রিত পণ্য', color: GREEN, count: products.length, node: productsContent },
-    { key: 'invoices', title: 'সাম্প্রতিক ইনভয়েস', color: SLATE, count: invoices.length, node: invoicesContent },
+    { key: 'customers', title: t('Top 5 customers'), color: BLUE, count: customers.length, node: customersContent },
+    { key: 'suppliers', title: t('Top 5 suppliers by purchase'), color: VIOLET, count: suppliers.length, node: suppliersContent },
+    { key: 'products', title: t('Best-selling products'), color: GREEN, count: products.length, node: productsContent },
+    { key: 'invoices', title: t('Recent invoices'), color: SLATE, count: invoices.length, node: invoicesContent },
   ];
 
   // 2 x 2 on wide screens, single column otherwise
@@ -640,7 +607,7 @@ const Dashboard = () => {
     <div style={{ display: 'grid', gridTemplateColumns: `repeat(${gridCols}, minmax(0, 1fr))`, gap: GAP, alignContent: 'start' }}>
       {sections.map((s) => (
         <Card key={s.key}>
-          <SectionHead title={s.title} sub={`${s.count} টি এন্ট্রি`} color={s.color} />
+          <SectionHead title={s.title} sub={t('{{count}} entries', { count: s.count })} color={s.color} />
           {s.node}
         </Card>
       ))}
@@ -656,7 +623,6 @@ const Dashboard = () => {
   );
 
   return (
-    <ConfigProvider theme={theme}>
       <Spin spinning={isFetching}>
         {pickerCss}
         <div
@@ -666,6 +632,32 @@ const Dashboard = () => {
           }}
         >
           {header}
+          <section aria-labelledby="quick-actions-heading" className="px-[10px] sm:px-0">
+            <h2 id="quick-actions-heading" className="mb-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
+              {t('Quick actions')}
+            </h2>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+              {[
+                { to: '/m/invoices', title: t('New invoice'), hint: t('Create and track sales'), icon: <FileTextOutlined /> },
+                { to: '/m/daily-expenses', title: t('Add expense'), hint: t('Record business spending'), icon: <FundOutlined /> },
+                { to: '/m/purchases', title: t('View products'), hint: t('Review current stock'), icon: <InboxOutlined /> },
+                { to: '/m/suppliers', title: t('Manage suppliers'), hint: t('View supplier accounts'), icon: <BankOutlined /> },
+              ].map((action) => (
+                <Link
+                  key={action.to}
+                  to={action.to}
+                  className="flex min-h-14 items-center gap-2.5 rounded-xl border border-slate-200 bg-white p-2.5 text-slate-800 transition hover:border-brand-300 hover:bg-brand-50 focus-visible:outline-brand-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-brand-700 dark:hover:bg-slate-800 sm:min-h-16 sm:p-3">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-900/40 dark:text-brand-200">
+                    {action.icon}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold leading-5">{action.title}</span>
+                    <span className="mt-1 block text-xs leading-4 text-slate-500 dark:text-slate-400">{action.hint}</span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </section>
           <KpiGrid items={kpiItems} lay={lay} />
 
           {/* left: charts | right: tables */}
@@ -683,7 +675,6 @@ const Dashboard = () => {
           </div>
         </div>
       </Spin>
-    </ConfigProvider>
   );
 };
 

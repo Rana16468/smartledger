@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import {
   BarChart3,
   BookOpen,
@@ -35,6 +36,7 @@ import { logout } from "../redux/slices/authSlice";
 import { deleteToken, TOKEN_NAME } from "../components/utils/LocalStore";
 import { API_BASE_URL } from "../lib/api";
 import { useMyProfileQuery } from "../redux/features/authApi";
+import AppErrorBoundary from "../components/Error/AppErrorBoundary";
 
 const ICONS: Record<string, typeof Wallet> = {
   Sales: ShoppingCart,
@@ -84,6 +86,7 @@ function UserAvatar({ name, photo }: { name: string; photo?: string | null }) {
 }
 
 function Sidebar({ close }: { close?: () => void }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState<string[]>(["Sales", "Accounting"]);
   const location = useLocation();
   const advisoryRoutes = [
@@ -103,21 +106,21 @@ function Sidebar({ close }: { close?: () => void }) {
     );
 
   return (
-    <nav className="flex h-full w-64 flex-col gap-1 overflow-y-auto border-r border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+    <nav aria-label={t("Main navigation")} className="flex h-full w-64 flex-col gap-1 overflow-y-auto border-r border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
       <div className="mb-4 flex items-center gap-2 px-2 text-lg font-bold">
         <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-500 text-white">
           <Wallet size={18} />
         </span>
         Finora
         {close && (
-          <button className="ml-auto" onClick={close} aria-label="Close menu">
+          <button className="ml-auto grid h-10 w-10 place-items-center rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800" onClick={close} aria-label={t("Close menu")}>
             <X size={18} />
           </button>
         )}
       </div>
       <NavLink to="/" end className={link} onClick={close}>
         <LayoutDashboard size={18} />
-        Dashboard
+        {t("Dashboard")}
       </NavLink>
       {GROUPS.map((group) => {
         const Icon = ICONS[group] || Wallet;
@@ -127,7 +130,7 @@ function Sidebar({ close }: { close?: () => void }) {
               onClick={() => toggle(group)}
               className="mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
               <Icon size={18} />
-              {group}
+              {t(group)}
               <ChevronDown
                 size={14}
                 className={`ml-auto transition ${open.includes(group) ? "rotate-180" : ""}`}
@@ -142,13 +145,13 @@ function Sidebar({ close }: { close?: () => void }) {
                       to={`/m/${module.key}`}
                       className={link}
                       onClick={close}>
-                      {module.title}
+                      {t(module.title)}
                     </NavLink>
                   ),
                 )}
                 {group === "Accounting" && (
                   <NavLink to="/ledger" className={link} onClick={close}>
-                    Ledger & Trial Balance
+                    {t("Ledger & Trial Balance")}
                   </NavLink>
                 )}
               </div>
@@ -158,15 +161,15 @@ function Sidebar({ close }: { close?: () => void }) {
       })}
       <NavLink to="/reports" className={link} onClick={close}>
         <BarChart3 size={18} />
-        Financial Reports
+        {t("Financial Reports")}
       </NavLink>
       <NavLink to="/analysis" className={link} onClick={close}>
         <Calculator size={18} />
-        Financial Analysis
+        {t("Financial Analysis")}
       </NavLink>
       <NavLink to="/intelligence" className={link} onClick={close}>
         <Sparkles size={18} />
-        Winning Product
+        {t("Winning Product")}
       </NavLink>
 
       <div>
@@ -176,7 +179,7 @@ function Sidebar({ close }: { close?: () => void }) {
           aria-expanded={advisoryOpen}
           className="mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold text-slate-500 transition hover:bg-slate-100 dark:hover:bg-slate-800">
           <Sparkles size={18} />
-          AI Analysis
+          {t("AI Analysis")}
           <ChevronDown
             size={14}
             className={`ml-auto transition ${advisoryOpen ? "rotate-180" : ""}`}
@@ -185,7 +188,7 @@ function Sidebar({ close }: { close?: () => void }) {
         {advisoryOpen && (
           <div className="ml-4 mt-1 flex flex-col gap-1 border-l border-slate-200 pl-3 dark:border-slate-700">
             <NavLink to="/product-insights" className={link} onClick={close}>
-              Product Insights
+              {t("Product Insights")}
             </NavLink>
           
            
@@ -194,17 +197,88 @@ function Sidebar({ close }: { close?: () => void }) {
       </div>
       <NavLink to="/subscription" className={link} onClick={close}>
         <CreditCard size={18} />
-        Subscription
+        {t("Subscription")}
       </NavLink>
       <NavLink to="/settings" className={link} onClick={close}>
         <Cog size={18} />
-        Settings
+        {t("Settings")}
       </NavLink>
     </nav>
   );
 }
 
+function LanguageSwitcher() {
+  const { t, i18n } = useTranslation();
+  const currentLanguage = i18n.resolvedLanguage === "bn" ? "bn" : "en";
+
+  const changeLanguage = (language: "en" | "bn") => {
+    void i18n.changeLanguage(language).then(() => {
+      try {
+        window.localStorage.setItem("smartledger-language", language);
+      } catch (error) {
+        console.error("LANGUAGE_PREFERENCE_SAVE_FAILED", error);
+      }
+    });
+  };
+
+  return (
+    <div
+      role="group"
+      aria-label={t("Select language")}
+      className="inline-flex h-10 items-center rounded-lg border border-slate-200 bg-slate-50 p-1 dark:border-slate-700 dark:bg-slate-800">
+      {(["en", "bn"] as const).map((language) => (
+        <button
+          key={language}
+          type="button"
+          aria-pressed={currentLanguage === language}
+          onClick={() => changeLanguage(language)}
+          className={`h-9 min-w-10 rounded-lg px-2 text-xs font-semibold transition ${
+            currentLanguage === language
+              ? "bg-brand-500 text-white shadow-sm"
+              : "text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-slate-700"
+          }`}>
+          {language === "en" ? "EN" : "বাং"}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function MobileNavigation() {
+  const { t } = useTranslation();
+  const tabs = [
+    { to: "/", label: "Dashboard", Icon: LayoutDashboard, end: true },
+    { to: "/m/invoices", label: "Invoices", Icon: ShoppingCart },
+    { to: "/m/purchases", label: "Purchases", Icon: Boxes },
+    { to: "/m/suppliers", label: "Suppliers", Icon: Truck },
+  ];
+
+  return (
+    <nav
+      aria-label={t("Mobile navigation")}
+      className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_18px_rgba(15,23,42,0.06)] backdrop-blur dark:border-slate-800 dark:bg-slate-900/95 lg:hidden">
+      {tabs.map(({ to, label, Icon, end }) => (
+        <NavLink
+          key={label}
+          to={to}
+          end={end}
+          className={({ isActive }) =>
+            `flex min-h-14 flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium transition ${
+              isActive
+                ? "text-brand-600 dark:text-brand-300"
+                : "text-slate-500 dark:text-slate-400"
+            }`
+          }>
+          <Icon size={19} aria-hidden="true" />
+          <span className="truncate">{t(label)}</span>
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
+
 export default function AppLayout() {
+  const { t } = useTranslation();
   const dispatchUi = useAppDispatch();
   const { dark, collapsed } = useAppSelector((state) => state.ui);
   const [drawer, setDrawer] = useState(false);
@@ -242,7 +316,7 @@ export default function AppLayout() {
   };
 
   return (
-    <div className="flex h-screen">
+    <div className="flex h-dvh min-h-dvh overflow-hidden bg-slate-50 dark:bg-slate-950">
       {!collapsed && (
         <div className="hidden lg:block">
           <Sidebar />
@@ -258,23 +332,24 @@ export default function AppLayout() {
         </div>
       )}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
+        <header className="relative z-20 flex min-h-16 shrink-0 items-center gap-2 border-b border-slate-200 bg-white px-3 py-2 dark:border-slate-800 dark:bg-slate-900 sm:gap-3 sm:px-4">
           <button
-            className="btn-ghost lg:hidden"
+            className="btn-ghost grid h-10 w-10 shrink-0 place-items-center p-0 lg:hidden"
             onClick={() => setDrawer(true)}
-            aria-label="Menu">
+            aria-expanded={drawer}
+            aria-label={t("Open menu")}>
             <Menu size={18} />
           </button>
           <button
             className="btn-ghost hidden lg:inline-flex"
             onClick={() => dispatchUi(ui.actions.toggleSidebar())}
-            aria-label="Toggle sidebar">
+            aria-label={t("Toggle sidebar")}>
             <PanelLeft size={18} />
           </button>
-          <span className="text-sm text-slate-500">
+          <span className="hidden max-w-[30vw] truncate text-sm text-slate-500 sm:block">
             {currentUser?.name
-              ? `${currentUser.name.trim().split(/\s+/).pop()} Trading Store`
-              : "Trading Store"}
+              ? `${currentUser.name.trim().split(/\s+/).pop()} ${t("Trading Store")}`
+              : t("Trading Store")}
           </span>
           {configured && (
             <span
@@ -283,28 +358,34 @@ export default function AppLayout() {
               <span
                 className={`h-2 w-2 rounded-full ${connected ? "bg-emerald-500" : "bg-slate-400"}`}
               />
-              {connected ? "Live" : "Offline"}
+              {connected ? t("Live") : t("Offline")}
             </span>
           )}
+          <div className="ml-auto">
+            <LanguageSwitcher />
+          </div>
           <button
-            className="btn-ghost"
+            className="btn-ghost h-10 w-10 shrink-0 justify-center p-0 sm:w-auto sm:px-3"
             onClick={() => void signOut()}
-            aria-label="Sign out">
+            aria-label={t("Sign out")}>
             <LogOut size={17} />
-            <span className="hidden sm:inline">Sign out</span>
+            <span className="hidden sm:inline">{t("Sign out")}</span>
           </button>
           <button
-            className="btn-ghost ml-auto"
+            className="btn-ghost h-10 w-10 shrink-0 justify-center p-0"
             onClick={() => dispatchUi(ui.actions.toggleDark())}
-            aria-label="Toggle theme">
+            aria-label={t("Toggle theme")}>
             {dark ? <Sun size={18} /> : <Moon size={18} />}
           </button>
           <UserAvatar name={displayName} photo={currentUser?.photo} />
         </header>
-        <main className="flex-1 overflow-y-auto p-4 md:p-8">
-          <Outlet />
+        <main className="min-w-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 pb-20 md:p-8 lg:pb-8">
+          <AppErrorBoundary resetKey={location.pathname}>
+            <Outlet />
+          </AppErrorBoundary>
         </main>
       </div>
+      <MobileNavigation />
     </div>
   );
 }
