@@ -1,36 +1,65 @@
+import { lazy } from "react";
 import { createBrowserRouter, Navigate, useLocation } from "react-router-dom";
 import { jwtDecode, JwtPayload } from "jwt-decode";
 import App from "../App";
 import AppLayout from "../layouts/AppLayout";
-import Analysis from "../pages/Analysis";
-import Dashboard from "../pages/Dashboard";
-import Intelligence from "../pages/Intelligence";
-import Ledger from "../pages/Ledger";
-import Login from "../pages/Login";
-import Reports from "../pages/Reports";
-import Settings from "../pages/Settings";
-import BudgetPage from "../pages/modules/Budget/BudgetPage";
-import CashBankAccountPage from "../pages/modules/CashBankAccount/CashBankAccountPage";
-import ChartOfAccountsPage from "../pages/modules/ChartOfAccounts/ChartOfAccountsPage";
-import CustomerPage from "../pages/modules/Customer/CustomerPage";
-import ExpensePage from "../pages/modules/Expense/ExpensePage";
-import DailyExpensesPage from "../pages/modules/Expense/DailyExpensesPage";
-import InvoicePage from "../pages/modules/Invoice/InvoicePage";
-import JournalEntryPage from "../pages/modules/JournalEntry/JournalEntryPage";
-import PersonalTransactionPage from "../pages/modules/PersonalTransaction/PersonalTransactionPage";
-import ProductPage from "../pages/modules/Product/ProductPage";
-import SupplierProducts from "../pages/modules/Product/Product";
-import PurchasePage from "../pages/modules/Purchase/PurchasePage";
-import StockMovementPage from "../pages/modules/StockMovement/StockMovementPage";
-import SupplierPage from "../pages/modules/Supplier/SupplierPage";
-import TransferPage from "../pages/modules/Transfer/TransferPage";
-import ProductInsights from "../pages/modules/Advisory/ProductInsights";
-
-import Subscription from "../pages/Subscription";
 import PrivateRoute from "./PrivateRoute";
 import { SubscriptionGuard } from "./SubscriptionGuard";
 import { getToken } from "../components/utils/LocalStore";
-import SpecificProductAnalysis from "../pages/modules/Product/SpecificProductAnalysis";
+
+const Analysis = lazy(() => import("../pages/Analysis"));
+const Dashboard = lazy(() => import("../pages/Dashboard"));
+const Intelligence = lazy(() => import("../pages/Intelligence"));
+const Ledger = lazy(() => import("../pages/Ledger"));
+const Login = lazy(() => import("../pages/Login"));
+const Reports = lazy(() => import("../pages/Reports"));
+const Settings = lazy(() => import("../pages/Settings"));
+const BudgetPage = lazy(() => import("../pages/modules/Budget/BudgetPage"));
+const CashBankAccountPage = lazy(
+  () => import("../pages/modules/CashBankAccount/CashBankAccountPage"),
+);
+const ChartOfAccountsPage = lazy(
+  () => import("../pages/modules/ChartOfAccounts/ChartOfAccountsPage"),
+);
+const CustomerPage = lazy(
+  () => import("../pages/modules/Customer/CustomerPage"),
+);
+const ExpensePage = lazy(() => import("../pages/modules/Expense/ExpensePage"));
+const DailyExpensesPage = lazy(
+  () => import("../pages/modules/Expense/DailyExpensesPage"),
+);
+const InvoicePage = lazy(() => import("../pages/modules/Invoice/InvoicePage"));
+const JournalEntryPage = lazy(
+  () => import("../pages/modules/JournalEntry/JournalEntryPage"),
+);
+const PersonalTransactionPage = lazy(
+  () => import("../pages/modules/PersonalTransaction/PersonalTransactionPage"),
+);
+const ProductPage = lazy(
+  () => import("../pages/modules/Product/ProductPage"),
+);
+const SupplierProducts = lazy(
+  () => import("../pages/modules/Product/Product"),
+);
+const PurchasePage = lazy(
+  () => import("../pages/modules/Purchase/PurchasePage"),
+);
+const StockMovementPage = lazy(
+  () => import("../pages/modules/StockMovement/StockMovementPage"),
+);
+const SupplierPage = lazy(
+  () => import("../pages/modules/Supplier/SupplierPage"),
+);
+const TransferPage = lazy(
+  () => import("../pages/modules/Transfer/TransferPage"),
+);
+const ProductInsights = lazy(
+  () => import("../pages/modules/Advisory/ProductInsights"),
+);
+const Subscription = lazy(() => import("../pages/Subscription"));
+const SpecificProductAnalysis = lazy(
+  () => import("../pages/modules/Product/SpecificProductAnalysis"),
+);
 
 // অলরেডি ভ্যালিড টোকেন থাকলে লগইন পেজে ঢুকতে না দিয়ে আগের পেজে বা ড্যাশবোর্ডে পাঠাবে
 function PublicOnly() {

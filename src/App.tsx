@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Outlet } from "react-router-dom";
 import { ConfigProvider, theme } from "antd";
 import enUS from "antd/locale/en_US";
@@ -137,7 +137,14 @@ export default function App() {
           },
         },
       }}>
-      <Outlet />
+      <Suspense
+        fallback={
+          <main className="grid min-h-screen place-items-center text-sm text-slate-500">
+            {t("Loading…")}
+          </main>
+        }>
+        <Outlet />
+      </Suspense>
     </ConfigProvider>
   );
 }

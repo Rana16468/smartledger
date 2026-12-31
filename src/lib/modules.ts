@@ -43,6 +43,13 @@ const T = (key: string, label: string): Field => ({ key, label })
 const N = (key: string, label: string, money = false): Field => ({ key, label, type: 'number', money })
 const D = (key: string, label: string): Field => ({ key, label, type: 'date' })
 const S = (key: string, label: string, options: string[]): Field => ({ key, label, type: 'select', options, badge: true })
+const sampleDate = (daysAgo: number) => {
+  const date = new Date()
+  date.setDate(date.getDate() - daysAgo)
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${date.getFullYear()}-${month}-${day}`
+}
 
 // Constants
 export const ACCOUNT_TYPES = ['Asset', 'Liability', 'Equity', 'Income', 'Expense']
@@ -67,16 +74,16 @@ export const MODS: Mod[] = [
     seed: rows(
       ['no', 'customer', 'date', 'amount', 'status'], 
       [
-        ['INV-1001', 'Acme Corp', '2025-01-05', 4200, 'Paid'], 
-        ['INV-1002', 'Globex Ltd', '2025-01-12', 2850, 'Paid'], 
-        ['INV-1003', 'Initech', '2025-01-19', 1900, 'Pending'], 
-        ['INV-1004', 'Umbrella Co', '2025-01-23', 6400, 'Overdue'], 
-        ['INV-1005', 'Stark Industries', '2025-02-02', 9800, 'Paid'], 
-        ['INV-1006', 'Wayne Enterprises', '2025-02-09', 3300, 'Pending'], 
-        ['INV-1007', 'Acme Corp', '2025-02-14', 2100, 'Paid'], 
-        ['INV-1008', 'Hooli', '2025-02-21', 5600, 'Pending'], 
-        ['INV-1009', 'Globex Ltd', '2025-03-01', 3900, 'Paid'], 
-        ['INV-1010', 'Initech', '2025-03-08', 1250, 'Overdue']
+        ['INV-1001', 'Meghna Food Corner', sampleDate(2), 28500, 'Paid'],
+        ['INV-1002', 'Ruposhi Stationery', sampleDate(5), 16800, 'Paid'],
+        ['INV-1003', 'Dhaka Office Supplies', sampleDate(9), 9600, 'Pending'],
+        ['INV-1004', 'Padma Cafe', sampleDate(14), 4200, 'Overdue'],
+        ['INV-1005', 'Shapla Fashion House', sampleDate(19), 12500, 'Paid'],
+        ['INV-1006', 'Green Road Pharmacy', sampleDate(23), 7350, 'Pending'],
+        ['INV-1007', 'Meghna Food Corner', sampleDate(27), 21000, 'Paid'],
+        ['INV-1008', 'Dhaka Office Supplies', sampleDate(34), 5600, 'Pending'],
+        ['INV-1009', 'Ruposhi Stationery', sampleDate(42), 39000, 'Paid'],
+        ['INV-1010', 'Padma Cafe', sampleDate(49), 1250, 'Overdue']
       ]
     ) 
   },
@@ -94,12 +101,12 @@ export const MODS: Mod[] = [
     seed: rows(
       ['name', 'email', 'city', 'balance'], 
       [
-        ['Acme Corp', 'ap@acme.com', 'New York', 0], 
-        ['Globex Ltd', 'billing@globex.com', 'London', 0], 
-        ['Initech', 'pay@initech.com', 'Austin', 3150], 
-        ['Umbrella Co', 'fin@umbrella.com', 'Berlin', 6400], 
-        ['Wayne Enterprises', 'ar@wayne.com', 'Gotham', 3300], 
-        ['Hooli', 'ap@hooli.com', 'Palo Alto', 5600]
+        ['Meghna Food Corner', 'accounts@meghna.example', 'Dhaka', 0],
+        ['Ruposhi Stationery', 'accounts@ruposhi.example', 'Chattogram', 0],
+        ['Dhaka Office Supplies', 'accounts@dhakaoffice.example', 'Dhaka', 15200],
+        ['Padma Cafe', 'accounts@padmacafe.example', 'Rajshahi', 5450],
+        ['Shapla Fashion House', 'accounts@shapla.example', 'Khulna', 0],
+        ['Green Road Pharmacy', 'accounts@greenroad.example', 'Dhaka', 7350]
       ]
     ) 
   },
@@ -119,11 +126,11 @@ export const MODS: Mod[] = [
     seed: rows(
       ['ref', 'supplier', 'date', 'amount', 'status'], 
       [
-        ['PO-201', 'Northwind Traders', '2025-01-04', 3100, 'Paid'], 
-        ['PO-202', 'Contoso Supply', '2025-01-18', 1450, 'Paid'], 
-        ['PO-203', 'Fabrikam Ltd', '2025-02-03', 2700, 'Unpaid'], 
-        ['PO-204', 'Northwind Traders', '2025-02-17', 1980, 'Unpaid'], 
-        ['PO-205', 'Contoso Supply', '2025-03-02', 2250, 'Paid']
+        ['PO-201', 'Bengal Wholesale Market', sampleDate(3), 55000, 'Paid'],
+        ['PO-202', 'Padma Packaging', sampleDate(11), 25000, 'Paid'],
+        ['PO-203', 'Bengal Wholesale Market', sampleDate(18), 18750, 'Unpaid'],
+        ['PO-204', 'Padma Packaging', sampleDate(26), 12300, 'Unpaid'],
+        ['PO-205', 'Bengal Wholesale Market', sampleDate(35), 16400, 'Paid']
       ]
     ) 
   },
@@ -141,9 +148,9 @@ export const MODS: Mod[] = [
     seed: rows(
       ['name', 'email', 'city', 'balance'], 
       [
-        ['Northwind Traders', 'sales@northwind.com', 'Seattle', 1980], 
-        ['Contoso Supply', 'orders@contoso.com', 'Chicago', 0], 
-        ['Fabrikam Ltd', 'hello@fabrikam.com', 'Toronto', 2700]
+        ['Bengal Wholesale Market', 'sales@bengalwholesale.example', 'Dhaka', 18750],
+        ['Padma Packaging', 'orders@padmapackaging.example', 'Narayanganj', 12300],
+        ['Chattogram Dry Goods', 'hello@ctgdrygoods.example', 'Chattogram', 0]
       ]
     ) 
   },
@@ -162,13 +169,13 @@ export const MODS: Mod[] = [
     seed: rows(
       ['description', 'category', 'date', 'amount'], 
       [
-        ['Office rent', 'Rent', '2025-01-01', 2000], 
-        ['Team salaries', 'Salaries', '2025-01-28', 7500], 
-        ['Electricity', 'Utilities', '2025-02-05', 320], 
-        ['Google Ads', 'Marketing', '2025-02-10', 900], 
-        ['Accounting software', 'Software', '2025-02-12', 150], 
-        ['Client trip', 'Travel', '2025-03-03', 640], 
-        ['Office rent', 'Rent', '2025-03-01', 2000]
+        ['Shop rent', 'Rent', sampleDate(30), 28000],
+        ['Staff wages', 'Salaries', sampleDate(28), 45000],
+        ['Electricity bill', 'Utilities', sampleDate(21), 6200],
+        ['Local promotion', 'Marketing', sampleDate(16), 8500],
+        ['Accounting subscription', 'Software', sampleDate(12), 1800],
+        ['Supplier delivery', 'Travel', sampleDate(7), 2400],
+        ['Shop rent', 'Rent', sampleDate(1), 28000]
       ]
     ) 
   },
@@ -187,11 +194,11 @@ export const MODS: Mod[] = [
     seed: rows(
       ['date', 'description', 'category', 'amount'],
       [
-        ['2025-03-10', 'Morning tea and snacks', 'Food', 450],
-        ['2025-03-10', 'Local delivery fare', 'Travel', 300],
-        ['2025-03-11', 'Cleaning supplies', 'Utilities', 680],
-        ['2025-03-11', 'Office drinking water', 'Utilities', 250],
-        ['2025-03-12', 'Staff lunch', 'Food', 1200],
+        [sampleDate(4), 'Tea and snacks for staff', 'Food', 650],
+        [sampleDate(3), 'Local delivery fare', 'Transport', 420],
+        [sampleDate(2), 'Shop cleaning supplies', 'Office supplies', 950],
+        [sampleDate(1), 'Drinking water jar', 'Other', 180],
+        [sampleDate(0), 'Staff lunch', 'Food', 1200],
       ]
     ),
   },
